@@ -84,6 +84,18 @@ ${moments.map(m => `<link rel="modulepreload" href="assets/moments/${m}/moment.j
   /* the club's five colours: cyan, sun, clay, leaf and gold */
   :root { --c-cyan: #00d9ff; --c-sun: #fcd757; --c-clay: #bc5225; --c-leaf: #1a936f; --c-gold: #ffc800; }
   .logo-mark { width: 24px; height: 24px; flex: none; }
+  /* a shorter hero: the photograph, then the words, no empty screen under them */
+  main > .hero.hero--place { height: auto; min-height: 0; padding-bottom: 0; --photo: min(440px, 50svh); }
+  main > .hero.hero--place > .wrap { height: auto; }
+  @media (max-width: 1023px) { main > .hero.hero--place { --photo: min(56vw, 42svh); } }
+  @media (max-width: 639px) { main > .hero.hero--place { min-height: 0; --photo: 70vw; } }
+  /* sections as tall as their content, with even space between them (the photo-chapters story keeps its scroll length) */
+  main > section.section:not(.hero):not([data-moment="photo-chapters"]), footer.closing { height: auto !important; min-height: 0 !important; padding-top: var(--s-9); padding-bottom: 0; }
+  main > section.section:not(.hero) > .wrap { height: auto; }
+  footer.closing { margin-top: var(--s-9); padding-top: var(--s-9); padding-bottom: var(--s-8); }
+  footer.closing > .wrap { grid-template-rows: auto auto; }
+  main > section.statement { padding-block: var(--s-9) 0; }
+  @media (max-width: 639px) { main > section.section:not(.hero):not([data-moment="photo-chapters"]) { padding-top: var(--s-8); } footer.closing { margin-top: var(--s-8); padding-top: var(--s-8); } }
   /* the brand band (colour-band close): the sun yellow with the club's ink */
   .ground-brand { --p-accent: var(--c-sun); --p-accent-ink: #14261f; }
   .ground-brand { --action: var(--p-action); --action-ink: var(--p-action-ink); }
@@ -380,6 +392,8 @@ const events = page({
   description: 'Dates for the next three months of book club meetings, reading circles, book swaps and author evenings in Lagos.',
   moments: [],
   css: `  #upcoming .rows li { cursor: default; }
+  #upcoming .grid.fill { flex: none; }
+  @media (max-width: 1023px) { #upcoming .grid.fill > .frame--fill { flex: none; height: auto; aspect-ratio: 4 / 3; } }
   .kinds { display: grid; gap: var(--s-6); }
   .kinds h3 { font: 500 20px/28px var(--font-text); margin: 0 0 var(--s-2); }
   .kinds p { margin: 0; }
