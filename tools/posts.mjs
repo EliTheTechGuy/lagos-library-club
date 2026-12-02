@@ -1,7 +1,7 @@
 // Blog posts for the Lagos Library Club. Newest first.
 // To add a post: copy one entry, give it a new slug, date (YYYY-MM-DD), photo and body, then run
 //   node tools/build.mjs
-// The Blog page and post-<slug>.html are written for you.
+// The Pages page and post-<slug>.html are written for you.
 // photo: an id from tools/build.mjs DIM (the files in assets/img). Body: plain HTML, one tag per line.
 // These four posts are examples: replace them with the club's own writing.
 

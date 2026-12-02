@@ -117,7 +117,7 @@ ${mo}
 </head>`;
 }
 
-const PAGES = [['index.html', 'Home'], ['about.html', 'About'], ['events.html', 'Events'], ['blog.html', 'Blog'], ['contact.html', 'Contact']];
+const PAGES = [['index.html', 'Home'], ['about.html', 'About'], ['events.html', 'Events'], ['pages.html', 'Pages'], ['contact.html', 'Contact']];
 
 function nav(current) {
   const words = PAGES.map(([href, word]) =>
@@ -533,14 +533,14 @@ const BLOG_CSS = `  .post-card { display: flex; flex-direction: column; gap: var
   @media (max-width: 639px) { .post-grid { row-gap: var(--s-7); } }`;
 const [lead, ...rest] = POSTS;
 const blog = page({
-  file: 'blog.html',
-  title: `The ${NAME} blog: meeting notes and reading lists`,
+  file: 'pages.html',
+  title: `Pages from the ${NAME}: meeting notes and reading lists`,
   description: 'Notes from our meetings, reading lists and ideas for reading together, written by members of the Lagos Library Club.',
   moments: [],
   css: BLOG_CSS,
   body: `${hero({
     photo: 'f195053383', alt: 'A quiet reading room with wooden shelves, a round table and cushioned chairs', pos: '50% 55%',
-    h1: 'The Lagos Library Club blog',
+    h1: 'Pages from the Lagos Library Club',
     lead: 'Notes from our meetings, reading lists and ideas for reading together, written by members.',
     href: '#posts', label: 'Read the latest',
   })}
@@ -568,8 +568,8 @@ const postPages = POSTS.map((p, i) => {
   const others = POSTS.filter(o => o !== p).slice(0, 3);
   return [`post-${p.slug}.html`, page({
     file: `post-${p.slug}.html`,
-    current: 'blog.html',
-    title: `${p.title}: ${NAME} blog`,
+    current: 'pages.html',
+    title: `${p.title}: ${NAME} Pages`,
     description: p.excerpt,
     moments: [],
     css: BLOG_CSS + `
@@ -587,14 +587,14 @@ const postPages = POSTS.map((p, i) => {
       <article class="article">
         <p class="article__meta"><time datetime="${p.date}">${fmtDate(p.date)}</time> · ${p.tag} · by ${p.author}</p>
 ${p.body.trim().split('\n').map(l => '        ' + l.trim()).join('\n')}
-        <p><a class="link" href="blog.html">Back to all posts${ARROW}</a></p>
+        <p><a class="link" href="pages.html">Back to all posts${ARROW}</a></p>
       </article>
     </div>
   </section>
 
   <section class="section" id="more" aria-labelledby="more-h">
     <div class="wrap">
-      <div class="section-head"><h2 id="more-h">More from the blog</h2></div>
+      <div class="section-head"><h2 id="more-h">More from Pages</h2></div>
       <div class="grid post-grid">
 ${others.map(o => `        <div class="span-4">${postCard(o)}</div>`).join('\n')}
       </div>
@@ -603,7 +603,7 @@ ${others.map(o => `        <div class="span-4">${postCard(o)}</div>`).join('\n')
   })];
 });
 
-for (const [f, html] of [['index.html', home], ['about.html', about], ['events.html', events], ['blog.html', blog], ['contact.html', contact], ...postPages]) {
+for (const [f, html] of [['index.html', home], ['about.html', about], ['events.html', events], ['pages.html', blog], ['contact.html', contact], ...postPages]) {
   writeFileSync(join(root, f), html);
   console.log('wrote', f);
 }
