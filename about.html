@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en" data-type="place" data-radius="soft" data-buttons="solid" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>About the Lagos Library Club: who we are and how we read</title>
+<meta name="description" content="A reading group of Lagos readers who choose one book together each month and meet to talk it through.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="About the Lagos Library Club: who we are and how we read">
+<meta property="og:description" content="A reading group of Lagos readers who choose one book together each month and meet to talk it through.">
+<meta property="og:image" content="share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#fbf7ec">
+<!-- <link rel="canonical" href="https://[the club's domain]/"> : add once the domain is known -->
+<meta name="site-kind" content="other">
+<meta name="page-type" content="place">
+<meta name="page-kind" content="place">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400..600&family=Jost:wght@400..600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<link rel="stylesheet" href="assets/icons/icon.css">
+<style>
+:root {
+  --p-bg: #fbf7ec; --p-surface: #fcefc4; --p-ink: #14261f; --p-muted: #646e65;
+  --p-accent: #bc5225; --p-accent-ink: #ffffff; --p-action: #bc5225; --p-action-ink: #ffffff;
+  --p-inv-bg: #14261f; --p-inv-surface: #22322b; --p-inv-ink: #fbf7ec; --p-inv-muted: #9ba197;
+  --p-inv-accent: #bc5225; --p-inv-accent-ink: #ffffff; --p-inv-action: #bc5225; --p-inv-action-ink: #ffffff;
+  --font-display: "EB Garamond", Georgia, serif;
+  --font-text: "Jost", system-ui, sans-serif;
+  --display-weight: 400;
+  --display-tracking: -0.012em;
+}
+</style>
+<style>
+  /* the club's five colours: cyan, sun, clay, leaf and gold */
+  :root { --c-cyan: #00d9ff; --c-sun: #fcd757; --c-clay: #bc5225; --c-leaf: #1a936f; --c-gold: #ffc800; }
+  .logo-mark { width: 24px; height: 24px; flex: none; }
+  /* the brand band (colour-band close): the sun yellow with the club's ink */
+  .ground-brand { --p-accent: var(--c-sun); --p-accent-ink: #14261f; }
+  .ground-brand { --action: var(--p-action); --action-ink: var(--p-action-ink); }
+  .closing__cta { min-width: 0; overflow: clip; }
+  .closing .close__word { font-size: clamp(36px, 7.6vw, 112px); line-height: 1; padding-bottom: .08em; }
+  @media (max-width: 639px) { .closing .close__word { font-size: clamp(30px, 9.6vw, 44px); } }
+  .rows .rows__name small { display: block; font-weight: 400; color: var(--muted); font-size: var(--t-body); }
+  /* event kinds: one colour each */
+  .kind { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--k); margin-right: var(--s-2); vertical-align: 1px; box-shadow: 0 0 0 1px color-mix(in oklab, var(--ink) 18%, transparent); }
+  .kind--meeting { --k: var(--c-leaf); } .kind--swap { --k: var(--c-gold); } .kind--circle { --k: var(--c-cyan); } .kind--author { --k: var(--c-clay); }
+  .stripe { display: flex; height: 6px; margin-bottom: var(--s-6); }
+  .stripe i { flex: 1; } .stripe i:nth-child(1) { background: var(--c-cyan); } .stripe i:nth-child(2) { background: var(--c-sun); }
+  .stripe i:nth-child(3) { background: var(--c-clay); } .stripe i:nth-child(4) { background: var(--c-leaf); } .stripe i:nth-child(5) { background: var(--c-gold); }
+  .story p.t-lead { font-size: 20px; line-height: 30px; }
+</style>
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="assets/backgrounds/backgrounds.js"></script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="assets/moments/moments.js">
+<link rel="modulepreload" href="assets/moments/lib.js">
+<link rel="modulepreload" href="assets/moments/photo-chapters/moment.js">
+</head>
+<body>
+<!-- type: place (a book club people come to meet at)
+     deal: hero place, nav nav-split, close close-word on colour-band, footer footer-visit, rhythm colour-band,
+     buttons solid, mark: the club's own five-colour petal, offer composition strip, place composition story,
+     type moment name (the close), rooms layout not used
+     palette: the club's own colours through start.mjs brand (ground cream, ink #14261f, action clay #bc5225,
+     band sun #fcd757; cyan, leaf and gold mark the kinds of event); type: EB Garamond / Jost -->
+<header class="nav nav--split">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Skip to content</a>
+    <a class="nav__logo" href="index.html"><img class="logo-mark" src="favicon.svg" alt="" width="24" height="24">Lagos Library Club</a>
+    <nav class="nav__links" aria-label="Main">
+      <div class="nav__item"><a class="nav__link" href="index.html">Home</a></div>
+      <div class="nav__item"><a class="nav__link" href="about.html" aria-current="page">About</a></div>
+      <div class="nav__item"><a class="nav__link" href="events.html">Events</a></div>
+      <div class="nav__item"><a class="nav__link" href="contact.html">Contact</a></div>
+    </nav>
+    <div class="nav__actions">
+      <a class="btn btn--primary" href="contact.html#join">Join the club</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero hero--place" data-enter aria-labelledby="hero-h">
+    <img class="hero__bg" data-phone-fill src="assets/img/photo-f191635636.jpg" srcset="assets/img/photo-f191635636-500.jpg 500w, assets/img/photo-f191635636-960.jpg 960w, assets/img/photo-f191635636.jpg 1280w" sizes="(max-width: 639px) 220vw, 100vw" width="1280" height="853" alt="A reader holding an open book in a bright room by a window" style="--ly-pos: 50% 40%" fetchpriority="high" decoding="async" data-source="stand-in" data-subject="books">
+    <div class="wrap"><div class="hero-text">
+      <div class="hero__text">
+        <h1 id="hero-h">A reading club run by Lagos readers</h1>
+        <p class="hero__lead">A monthly meeting, a shelf to swap from and time to talk. Open to anyone who reads in English.</p>
+        <div class="btn-row"><a class="btn btn--primary" href="contact.html#join">Join the club<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a></div>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="section story" id="story" aria-labelledby="story-h">
+    <div class="wrap grid grid--top">
+      <div class="span-6 stack-4">
+        <h2 id="story-h">Why the club exists</h2>
+        <p class="t-lead">In Lagos most reading happens alone: in traffic, on a lunch break, late at night when the house is quiet.</p>
+        <p class="t-lead">The club gives those books a room. Each month we choose one title, read it at our own pace and meet to talk it through.</p>
+        <p class="t-lead">Some of us read every page twice. Some come for the conversation. Both are welcome.</p>
+        <p><a class="link" href="events.html">See the next meetings<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a></p>
+      </div>
+      <figure class="pl-photo pl-photo--end span-6 start-7" style="--pl-r: 1.33"><img src="assets/img/photo-f181219292.jpg" srcset="assets/img/photo-f181219292-500.jpg 500w, assets/img/photo-f181219292-960.jpg 960w, assets/img/photo-f181219292.jpg 1280w" sizes="(max-width: 1023px) 100vw, 588px" width="1280" height="853" alt="An older reader turning the pages of a paperback" loading="lazy" decoding="async" data-source="stand-in" data-subject="books"></figure>
+    </div>
+  </section>
+
+  <section class="section" id="month" data-moment="photo-chapters" aria-labelledby="month-h">
+    <div class="wrap mo-ph">
+      <div class="mo-ph__head"><h2 id="month-h">How a month in the club works</h2><p>Four weeks and one book, from the vote to the last word.</p></div>
+      <ol class="mo-ph__list">
+        <li class="mo-ph__ch">
+          <figure class="mo-ph__pic"><img src="assets/img/photo-c877.jpg" alt="A tall stack of books waiting to be chosen" width="1280" height="853" data-source="library-057" data-subject="books"></figure>
+          <h3>Week one: we choose</h3>
+          <p>Members vote on three titles. The winner is announced by the first Sunday of the month.</p>
+        </li>
+        <li class="mo-ph__ch">
+          <figure class="mo-ph__pic"><img src="assets/img/photo-f198191944.jpg" alt="An open book with two apples on a wooden table" width="1280" height="853" data-source="stand-in" data-subject="books"></figure>
+          <h3>Weeks two and three: we read</h3>
+          <p>Read at your own pace. A short guide with five questions goes out halfway through.</p>
+        </li>
+        <li class="mo-ph__ch">
+          <figure class="mo-ph__pic"><img src="assets/img/photo-f196893635-960.jpg" alt="Hands holding an open book while notes are written in a notebook" width="960" height="640" data-source="stand-in" data-subject="books"></figure>
+          <h3>Last Saturday: we meet</h3>
+          <p>Two hours of talk and tea. Everyone speaks once before anyone speaks twice.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="section" id="expect" aria-labelledby="expect-h">
+    <div class="wrap grid grid--top">
+      <div class="span-6">
+        <div class="section-head">
+          <h2 id="expect-h">What to expect at a meeting</h2>
+          <p>Small groups, plain talk and no homework. <a class="link" href="contact.html#faq">Read the questions new members ask<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a></p>
+        </div>
+        <ul class="rows">
+          <li><span class="rows__name">Come as you are<small>Half-read books and first-timers are normal here.</small></span></li>
+          <li><span class="rows__name">One voice at a time<small>A host keeps the talk moving and makes room for quiet readers.</small></span></li>
+          <li><span class="rows__name">Bring a friend<small>Guests can sit in on any meeting before joining.</small></span></li>
+          <li><span class="rows__name">Swap a book<small>A shelf travels with us. Leave one, take one home.</small></span></li>
+        </ul>
+      </div>
+      <figure class="pl-photo pl-photo--end span-6 start-7" style="--pl-r: .8"><img src="assets/img/photo-f182426609-960.jpg" srcset="assets/img/photo-f182426609-500.jpg 500w, assets/img/photo-f182426609-960.jpg 960w" sizes="(max-width: 1023px) 100vw, 588px" width="960" height="1433" alt="A stack of books in many colours on a table" loading="lazy" decoding="async" data-source="stand-in" data-subject="books"></figure>
+    </div>
+  </section>
+</main>
+
+<footer class="footer closing footer--visit ground-brand" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--word">
+      <div class="section-head--split">
+        <div><h2 id="close-h">Come to the next meeting</h2><p class="t-lead">Write to us and we send the date, the book and the venue.</p></div>
+        <a class="btn btn--primary" href="contact.html#join">Join the club<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+      </div>
+      <p class="close__word" aria-hidden="true">Lagos Library Club</p>
+    </div>
+    <div class="closing__links">
+      <div class="stripe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="grid">
+        <div class="span-6 stack-4">
+          <address class="footer__address">Meetings across Lagos</address>
+          <p>The venue goes to members a week before each meeting.</p>
+        </div>
+        <div class="span-6 start-7 stack-4">
+          <h3>Meeting times</h3>
+          <dl class="hours" data-assumed><dt>Meeting</dt><dd>Last Saturday, 3 pm</dd><dt>Circle</dt><dd>2nd Wednesday, 6:30 pm</dd></dl>
+        </div>
+      </div>
+      <div class="footer__legal">
+        <span>&copy; 2026 Lagos Library Club &nbsp; <a href="index.html">Home</a> &nbsp; <a href="about.html">About</a> &nbsp; <a href="events.html">Events</a> &nbsp; <a href="contact.html">Contact</a></span>
+        <a class="credits" href="credits.html">Photographs via Wikimedia Commons</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<nav class="actionbar" aria-label="Quick actions">
+  <a class="btn btn--primary" href="contact.html#join">Join the club</a>
+</nav>
+
+<script type="module" src="assets/system.js"></script>
+<script type="module" src="assets/motion/motion.js"></script>
+<script type="module" src="assets/layout/layout.js"></script>
+</body>
+</html>
