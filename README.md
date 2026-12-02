@@ -14,6 +14,12 @@ node tools/build.mjs
 
 Edit the copy in `tools/build.mjs`, run it, and commit the regenerated `.html` files.
 
+## Adding a blog post
+
+1. Open `tools/posts.mjs` and copy an existing post to the top of the list (newest first).
+2. Give it a new `slug`, `date` (YYYY-MM-DD), `title`, `excerpt`, `photo` and `body` (plain HTML).
+3. Run `node tools/build.mjs`. The Blog page and `post-<slug>.html` are written for you.
+
 ## Colours
 
 | Name | Hex | Used for |
@@ -28,4 +34,5 @@ Edit the copy in `tools/build.mjs`, run it, and commit the regenerated `.html` f
 
 - **Photos** are licensed stand-ins from Wikimedia Commons (credited in `credits.html`). Replace them with photos of your own meetings.
 - **Event dates, book schedule, meeting times and "free to join"** are placeholders. Each one is marked `data-assumed` in the HTML.
+- **Blog posts** in `tools/posts.mjs` are examples. Replace them with the club's own writing.
 - **Contact form** sends to `hello@lagoslibraryclub.example`. Swap in the club's real email or a form service.

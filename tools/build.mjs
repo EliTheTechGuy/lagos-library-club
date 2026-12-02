@@ -117,7 +117,7 @@ ${mo}
 </head>`;
 }
 
-const PAGES = [['index.html', 'Home'], ['about.html', 'About'], ['events.html', 'Events'], ['contact.html', 'Contact']];
+const PAGES = [['index.html', 'Home'], ['about.html', 'About'], ['events.html', 'Events'], ['blog.html', 'Blog'], ['contact.html', 'Contact']];
 
 function nav(current) {
   const words = PAGES.map(([href, word]) =>
@@ -193,7 +193,7 @@ const SCRIPTS = `<script type="module" src="assets/system.js"></script>
 <script type="module" src="assets/motion/motion.js"></script>
 <script type="module" src="assets/layout/layout.js"></script>`;
 
-function page({ file, title, description, moments, css, body, foot }) {
+function page({ file, current, title, description, moments, css, body, foot }) {
   return `${head({ title, description, moments, css })}
 <body>
 <!-- type: place (a book club people come to meet at)
@@ -202,7 +202,7 @@ function page({ file, title, description, moments, css, body, foot }) {
      type moment name (the close), rooms layout not used
      palette: the club's own colours through start.mjs brand (ground cream, ink #14261f, action clay #bc5225,
      band sun #fcd757; cyan, leaf and gold mark the kinds of event); type: EB Garamond / Jost -->
-${nav(file)}
+${nav(current || file)}
 
 <main id="top">
 ${body}
@@ -506,7 +506,104 @@ const contact = page({
   foot: { closeH: 'See you at the next meeting', closeLead: 'Monthly meetings on the last Saturday, reading circles on the second Wednesday.', closeHref: '#join' },
 });
 
-for (const [f, html] of [['index.html', home], ['about.html', about], ['events.html', events], ['contact.html', contact]]) {
+// ---------------------------------------------------------------- Blog
+// Every post lives in tools/posts.mjs: add one there, run this script, and the Blog page and the post's own
+// page (post-<slug>.html) are written. Newest first.
+const { POSTS } = await import('./posts.mjs');
+const fmtDate = d => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+const postCard = (p, sizes = '(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 384px') => `<a class="post-card" href="post-${p.slug}.html">
+            <figure class="pl-photo" style="--pl-r: 1.33">${img(p.photo, p.alt, { sizes })}</figure>
+            <p class="post-card__meta"><time datetime="${p.date}">${fmtDate(p.date)}</time> · ${p.tag}</p>
+            <h3 class="post-card__title">${p.title}</h3>
+            <p class="post-card__excerpt">${p.excerpt}</p>
+            <span class="link">Read the post${ARROW}</span>
+          </a>`;
+const BLOG_CSS = `  .post-card { display: flex; flex-direction: column; gap: var(--s-3); color: inherit; text-decoration: none; }
+  .post-card .pl-photo { margin: 0 0 var(--s-3); overflow: hidden; }
+  .post-card .pl-photo img { transition: transform .5s cubic-bezier(.2,.7,.2,1); }
+  .post-card:hover .pl-photo img { transform: scale(1.03); }
+  .post-card__meta { margin: 0; font-size: var(--t-small); color: var(--muted); }
+  .post-card__title { margin: 0; font: var(--display-weight) 28px/1.15 var(--font-display); letter-spacing: var(--display-tracking); }
+  .post-card__excerpt { margin: 0; color: var(--muted); }
+  .post-card .link { align-self: flex-start; margin-top: var(--s-2); }
+  .post-grid { row-gap: var(--s-8); }
+  .post-card.post-feature { display: grid; align-items: center; }
+  .post-feature .pl-photo { margin: 0; }
+  .post-feature .post-card__title { font-size: clamp(32px, 3vw, 44px); }
+  @media (max-width: 639px) { .post-grid { row-gap: var(--s-7); } }`;
+const [lead, ...rest] = POSTS;
+const blog = page({
+  file: 'blog.html',
+  title: `The ${NAME} blog: meeting notes and reading lists`,
+  description: 'Notes from our meetings, reading lists and ideas for reading together, written by members of the Lagos Library Club.',
+  moments: [],
+  css: BLOG_CSS,
+  body: `${hero({
+    photo: 'f195053383', alt: 'A quiet reading room with wooden shelves, a round table and cushioned chairs', pos: '50% 55%',
+    h1: 'The Lagos Library Club blog',
+    lead: 'Notes from our meetings, reading lists and ideas for reading together, written by members.',
+    href: '#posts', label: 'Read the latest',
+  })}
+
+  <section class="section" id="posts" aria-labelledby="posts-h">
+    <div class="wrap">
+      <div class="section-head"><h2 id="posts-h">Latest posts</h2><p>${POSTS.length} posts so far, newest first.</p></div>
+      <a class="post-card post-feature grid" href="post-${lead.slug}.html">
+        <figure class="pl-photo span-7" style="--pl-r: 1.5">${img(lead.photo, lead.alt, { sizes: '(max-width: 1023px) 100vw, 690px' })}</figure>
+        <div class="span-5 stack-4">
+          <p class="post-card__meta"><time datetime="${lead.date}">${fmtDate(lead.date)}</time> · ${lead.tag}</p>
+          <h3 class="post-card__title">${lead.title}</h3>
+          <p class="post-card__excerpt">${lead.excerpt}</p>
+          <span class="link">Read the post${ARROW}</span>
+        </div>
+      </a>
+      <div class="grid post-grid" style="margin-top: var(--s-9)">
+${rest.map(p => `        <div class="span-4">${postCard(p)}</div>`).join('\n')}
+      </div>
+    </div>
+  </section>`,
+});
+
+const postPages = POSTS.map((p, i) => {
+  const others = POSTS.filter(o => o !== p).slice(0, 3);
+  return [`post-${p.slug}.html`, page({
+    file: `post-${p.slug}.html`,
+    current: 'blog.html',
+    title: `${p.title}: ${NAME} blog`,
+    description: p.excerpt,
+    moments: [],
+    css: BLOG_CSS + `
+  .article { max-width: 680px; }
+  .article > * + * { margin-top: var(--s-5); }
+  .article p { font-size: 19px; line-height: 1.7; }
+  .article h2 { font-size: var(--t-h3, 28px); margin-top: var(--s-8); }
+  .article ul { padding-left: 1.2em; } .article li { font-size: 19px; line-height: 1.7; margin-top: var(--s-2); }
+  .article blockquote { margin: var(--s-7) 0; padding-left: var(--s-5); border-left: 4px solid var(--c-leaf); font: var(--display-weight) 26px/1.35 var(--font-display); }
+  .article__meta { color: var(--muted); font-size: var(--t-small); }`,
+    body: `${hero({ photo: p.photo, alt: p.alt, pos: p.pos || '50% 50%', h1: p.title, lead: `${p.excerpt}`, href: '#post', label: 'Read the post' })}
+
+  <section class="section" id="post" aria-label="${p.title}">
+    <div class="wrap">
+      <article class="article">
+        <p class="article__meta"><time datetime="${p.date}">${fmtDate(p.date)}</time> · ${p.tag} · by ${p.author}</p>
+${p.body.trim().split('\n').map(l => '        ' + l.trim()).join('\n')}
+        <p><a class="link" href="blog.html">Back to all posts${ARROW}</a></p>
+      </article>
+    </div>
+  </section>
+
+  <section class="section" id="more" aria-labelledby="more-h">
+    <div class="wrap">
+      <div class="section-head"><h2 id="more-h">More from the blog</h2></div>
+      <div class="grid post-grid">
+${others.map(o => `        <div class="span-4">${postCard(o)}</div>`).join('\n')}
+      </div>
+    </div>
+  </section>`,
+  })];
+});
+
+for (const [f, html] of [['index.html', home], ['about.html', about], ['events.html', events], ['blog.html', blog], ['contact.html', contact], ...postPages]) {
   writeFileSync(join(root, f), html);
   console.log('wrote', f);
 }
