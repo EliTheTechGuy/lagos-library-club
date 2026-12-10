@@ -3,6 +3,7 @@
 // The same renderer as the public site (tools/site.mjs) draws the previews, so what you see is what goes live.
 import { renderSite, eventWhen, fmtDate } from '/tools/site.mjs';
 import { cleanBody, slugify, checkContent } from '/tools/content-rules.mjs';
+import { welcomeEmail, clubNote, newsletter } from '/tools/email.mjs';
 
 const KIND = {
   meeting: { color: 'var(--leaf)' }, circle: { color: 'var(--cyan)' }, swap: { color: 'var(--gold)' }, author: { color: 'var(--clay)' },
@@ -93,10 +94,10 @@ function renderSignIn(message) {
 // ---------------------------------------------------------------- shell
 const NAV = [
   ['Content', [['events', 'Events', 'var(--leaf)'], ['posts', 'Posts', 'var(--clay)'], ['reading', 'Reading list', 'var(--gold)'], ['photos', 'Photos', 'var(--cyan)']]],
-  ['Club', [['members', 'Members', '#e9e4d6'], ['newsletter', 'Send an email', '#e9e4d6']]],
+  ['Club', [['members', 'Members', '#e9e4d6'], ['newsletter', 'Send an email', '#e9e4d6'], ['emails', 'Email templates', '#e9e4d6']]],
   ['Page text', [['page:home', 'Home'], ['page:about', 'About'], ['page:events', 'Events page'], ['page:pages', 'Pages (posts) page'], ['page:contact', 'Contact'], ['club', 'Club details & footer']]],
 ];
-const TITLES = { members: 'Members', newsletter: 'Send an email to members', events: 'Events', posts: 'Posts', reading: 'Reading list', photos: 'Photos', club: 'Club details & footer', 'page:home': 'Home page', 'page:about': 'About page', 'page:events': 'Events page', 'page:pages': 'Pages (posts) page', 'page:contact': 'Contact page' };
+const TITLES = { emails: 'Email templates', members: 'Members', newsletter: 'Send an email to members', events: 'Events', posts: 'Posts', reading: 'Reading list', photos: 'Photos', club: 'Club details & footer', 'page:home': 'Home page', 'page:about': 'About page', 'page:events': 'Events page', 'page:pages': 'Pages (posts) page', 'page:contact': 'Contact page' };
 
 const fresh = new WeakSet(); // events and posts added in this visit, dropped again if left empty
 function go(view, edit = null) {
@@ -123,7 +124,7 @@ function render() {
     h('span', { class: 'bar__status' }),
     h('button', { class: 'btn', type: 'button', onclick: () => openPreview() }, 'Preview'),
     h('button', { class: 'btn btn--primary', type: 'button', 'data-publish': true, onclick: publish }, 'Publish changes'));
-  const main = h('div', { class: 'content' }, view());
+  const main = h('div', { class: `content${['emails', 'newsletter'].includes(state.view) ? ' content--wide' : ''}` }, view());
   $app.replaceChildren(h('div', { class: 'shell' }, side, h('div', { class: 'main' }, bar, main)));
   changed();
 }
@@ -140,6 +141,7 @@ function view() {
   if (state.view === 'club') return form(CLUB_SCHEMA);
   if (state.view === 'members') return membersView();
   if (state.view === 'newsletter') return newsletterView();
+  if (state.view === 'emails') return emailsView();
   if (state.view.startsWith('page:')) return form(PAGE_SCHEMA[state.view.slice(5)]);
   return h('p', {}, 'Not found');
 }
@@ -227,6 +229,7 @@ function form(sections) {
     h('div', { class: 'fields' }, sec.fields.map(([type, rel, label, opts = {}]) => {
       const path = ['site', ...rel.split('.')];
       if (type === 'text') return textField(path, label, opts);
+      if (type === 'check') return h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: Boolean(get(path)), onchange: e => set(path, e.target.checked) }), ' ', label);
       if (type === 'long') return textField(path, label, { multiline: true, ...opts });
       if (type === 'hero') return heroFields(path);
       if (type === 'photo') return photoField([...path, 'photo'], label, { altPath: [...path, 'alt'], ...opts });
@@ -300,11 +303,39 @@ const CLUB_SCHEMA = [
 
 // ---------------------------------------------------------------- members (sign-ups from the Join form)
 // Kept in private storage, not in the site's content: changes here happen at once, with no Publish.
-const SIGNUP_SCHEMA = [
-  { title: 'Email new members get', hint: 'Sent straight after someone fills in the Join form. Replies come to the club email under Club details & footer. Press Publish changes to save a new version.', fields: [
+const EMAIL_SCHEMA = [
+  { title: 'Welcome email', hint: 'Sent to each person straight after they fill in the Join form. Replies go to the club email (Club details & footer).', fields: [
     ['text', 'signup.confirmSubject', 'Subject'],
-    ['long', 'signup.confirmBody', 'Message', { multiline: 10, help: '{firstName} becomes their first name, {name} their full name, {book} the book they wrote down.' }]] },
+    ['text', 'signup.welcomeTitle', 'Big heading'],
+    ['long', 'signup.confirmBody', 'Message', { multiline: 9, help: 'Leave a blank line between paragraphs. {firstName} becomes their first name, {name} their full name, {book} the book they wrote down.' }],
+    ['check', 'signup.showPhoto', 'Show a photo at the top'],
+    ['photo', 'signup.photo', 'Photo'],
+    ['check', 'signup.showMeetingTimes', 'Show the meeting times box (from Club details & footer)'],
+    ['pair', '', '', [['signup.buttonLabel', 'Button text (leave empty for no button)'], ['signup.buttonLink', 'Button goes to', { placeholder: 'events.html' }]]],
+    ['text', 'signup.footer', 'Small print under the email']] },
+  { title: 'Every email', fields: [['text', 'emails.tagline', 'Line at the very bottom, after the web address']] },
 ];
+// a live picture of an email, redrawn as the editor types
+function emailPreview(make) {
+  const frame = h('iframe', { class: 'email-frame', title: 'Email preview' });
+  const fit = () => { try { frame.style.height = frame.contentDocument.documentElement.scrollHeight + 'px'; } catch {} };
+  frame.addEventListener('load', fit);
+  let t;
+  const draw = () => { clearTimeout(t); t = setTimeout(() => { frame.srcdoc = make(); }, 150); };
+  draw();
+  return { frame, draw };
+}
+const SAMPLE = { id: 'sample', name: 'Chioma Eze', email: 'chioma@example.com', book: 'Stay With Me', message: 'I love long novels and just moved to Yaba.' };
+function emailsView() {
+  const tabs = [['Welcome email', () => welcomeEmail(state.content.site, SAMPLE).html], ['Sign-up note to the club', () => clubNote(state.content.site, SAMPLE).html]];
+  let cur = 0;
+  const pv = emailPreview(() => tabs[cur][1]());
+  const tabBtns = tabs.map(([l], i) => h('button', { class: `btn btn--small${i === cur ? ' btn--primary' : ''}`, type: 'button', onclick: () => { cur = i; tabBtns.forEach((b, k) => b.classList.toggle('btn--primary', k === i)); pv.draw(); } }, l));
+  const edit = h('div', { oninput: pv.draw, onchange: pv.draw, onclick: () => setTimeout(pv.draw, 300) }, form(EMAIL_SCHEMA));
+  return h('div', { class: 'email-split' },
+    h('div', {}, h('p', { class: 'hint' }, 'Change the words and pictures in the club’s emails. Press Publish changes to start using them. The sign-up note to the club has a fixed layout.'), edit),
+    h('div', { class: 'email-split__preview' }, h('div', { class: 'toolbar-row' }, tabBtns), h('p', { class: 'hint' }, 'Preview with a made-up member, Chioma.'), pv.frame));
+}
 const csvCell = v => /[",\n]/.test(v = String(v ?? '')) ? `"${v.replace(/"/g, '""')}"` : v;
 function membersView() {
   const box = h('div', {}, h('p', { class: 'hint' }, 'Loading the members list…'));
@@ -348,15 +379,24 @@ function membersView() {
         : h('div', { class: 'empty' }, 'No sign-ups yet. When someone fills in the Join form on the Contact page, they show up here.'));
   };
   api('/api/members').then(draw).catch(x => { if (x.message !== 'signed out') box.replaceChildren(h('p', { class: 'notice' }, x.message)); });
-  return [box, h('div', { style: 'margin-top: 28px' }, form(SIGNUP_SCHEMA))];
+  return [box, h('p', { class: 'hint', style: 'margin-top: 24px' }, 'The welcome email new members get is under ', h('a', { href: '#', onclick: e => { e.preventDefault(); go('emails'); } }, 'Email templates'), '.')];
 }
 
 // ---------------------------------------------------------------- newsletter (an email to every member)
 // The draft is kept in this browser until it is sent, so closing the tab loses nothing.
 const DRAFT_KEY = 'llc-newsletter-draft';
 function newsletterView() {
-  const draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || '{"subject":"","html":""}');
-  const save = () => localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+  const draft = { subject: '', title: '', html: '', photo: null, ...JSON.parse(localStorage.getItem(DRAFT_KEY) || '{}') };
+  const pv = emailPreview(() => newsletter(state.content.site, { ...draft, html: cleanBody(draft.html) || '<p>Your message shows here.</p>' }, SAMPLE, '#').html);
+  const save = () => { localStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); pv.draw(); };
+  const titleIn = h('input', { id: 'nl-title', type: 'text', placeholder: 'Optional, e.g. The last meeting of the year', value: draft.title, oninput: e => { draft.title = e.target.value; save(); } });
+  const pic = h('div', {});
+  const drawPic = () => pic.replaceChildren(draft.photo
+    ? h('div', { class: 'photo-field' }, h('img', { class: 'photo-field__img', src: photoUrl(draft.photo.photo), alt: '' }), h('div', { class: 'photo-field__side' },
+      h('div', {}, h('button', { class: 'btn btn--small', type: 'button', onclick: choosePic }, 'Change photo'), ' ', h('button', { class: 'btn btn--small', type: 'button', onclick: () => { draft.photo = null; save(); drawPic(); } }, 'Remove photo'))))
+    : h('button', { class: 'btn btn--small', type: 'button', onclick: choosePic }, 'Add a photo at the top'));
+  function choosePic() { pickPhoto(draft.photo?.photo, id => { draft.photo = { photo: id, alt: photoById(id)?.alt || '' }; save(); drawPic(); }); }
+  drawPic();
   const subject = h('input', { id: 'nl-subject', type: 'text', placeholder: 'December: our book and the next meeting', value: draft.subject, oninput: e => { draft.subject = e.target.value; save(); } });
   const who = h('p', { class: 'hint' }, 'Checking who will get it…');
   let count = 0;
@@ -378,7 +418,7 @@ function newsletterView() {
     const btn = test ? testBtn : sendBtn; const label = btn.textContent;
     btn.disabled = true; btn.textContent = 'Sending…';
     try {
-      const r = await api('/api/newsletter', { method: 'POST', body: { subject: draft.subject, html: draft.html, test } });
+      const r = await api('/api/newsletter', { method: 'POST', body: { subject: draft.subject, title: draft.title, photo: draft.photo, html: draft.html, test } });
       if (test) toast(`Test sent to ${r.to}. Check that inbox.`);
       else {
         toast(`Sent to ${r.sent} member${r.sent === 1 ? '' : 's'}.`);
@@ -389,13 +429,17 @@ function newsletterView() {
   }
   return [
     h('p', { class: 'hint' }, 'Write an email to everyone on the members list: the month’s book, the next meeting, news. Nothing here needs Publish.'),
+    h('div', { class: 'email-split' }, h('div', {},
     h('section', { class: 'card' }, h('div', { class: 'fields' },
       h('div', { class: 'field' }, h('label', { for: 'nl-subject' }, 'Subject'), subject),
+      h('div', { class: 'field' }, h('label', { for: 'nl-title' }, 'Big heading'), titleIn),
+      h('div', { class: 'field' }, h('span', { class: 'label' }, 'Photo'), pic),
       h('div', { class: 'field' }, h('span', { class: 'label' }, 'Message'),
         richText(null, { get: () => draft.html, set: v => { draft.html = v; save(); } }, 'Email text'),
         h('small', {}, '{firstName} becomes each member’s first name, as in “Hi {firstName},”. Your draft is kept on this computer until you send it.')))),
     who,
-    h('div', { class: 'toolbar-row' }, testBtn, sendBtn),
+    h('div', { class: 'toolbar-row' }, testBtn, sendBtn)),
+    h('div', { class: 'email-split__preview' }, h('p', { class: 'hint' }, 'Preview, as Chioma would see it.'), pv.frame)),
   ];
 }
 
@@ -707,7 +751,7 @@ function describeChanges() {
   n(before.events, now.events, 'event');
   n(before.posts, now.posts, 'post');
   n(before.photos, now.photos, 'photo');
-  for (const k of Object.keys(now.site)) diff(before.site[k], now.site[k], { common: 'update buttons and footer', club: 'update club details', signup: 'update the sign-up email', readingList: 'update the reading list' }[k] || `update the ${k} page text`);
+  for (const k of Object.keys(now.site)) diff(before.site[k], now.site[k], { common: 'update buttons and footer', club: 'update club details', signup: 'update the welcome email', emails: 'update the email footer', readingList: 'update the reading list' }[k] || `update the ${k} page text`);
   const s = out.join(', ') || 'Update the site';
   return s[0].toUpperCase() + s.slice(1);
 }

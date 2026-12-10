@@ -162,3 +162,12 @@ input:focus, select:focus, textarea:focus, .rte__area:focus { outline: 2px solid
 .item--member { cursor: default; }
 .item--member .item__when span { text-transform: none; letter-spacing: 0; font-size: 13px; }
 .item--member a { color: inherit; }
+
+/* email templates and previews */
+.check { display: flex; align-items: center; gap: 8px; font-size: 15px; cursor: pointer; }
+.check input { width: 18px; height: 18px; accent-color: var(--clay); }
+.email-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.email-split__preview { position: sticky; top: 90px; }
+.email-frame { width: 100%; min-height: 600px; border: 1px solid var(--line); border-radius: var(--r); background: #fbf7ec; display: block; }
+@media (max-width: 1200px) { .email-split { grid-template-columns: 1fr; } .email-split__preview { position: static; } }
+.content--wide { max-width: 1440px; }

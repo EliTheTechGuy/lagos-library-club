@@ -84,6 +84,10 @@ Members page, replies go to the club email). The same address signing up twice g
 4. In the admin, set **Club details & footer → Email the join form sends to** to the address that should get the
    sign-up notes, and publish. Then redeploy once so the new variables take effect.
 
+**Email templates.** All club emails share one layout (`tools/email.mjs`): the site's colours, logo and fonts.
+Under **Email templates** in the admin the editor changes the welcome email (subject, heading, text, photo, meeting
+times box, button) and the line at the bottom of every email, with a live preview; Publish saves it.
+
 **Emails to members.** Under **Send an email** in the admin, the editor writes an email (subject, text with
 headings, links and lists, `{firstName}` for each person's first name), sends a test to the club email, then sends
 it to every member. Each member gets their own copy with a "Stop getting these emails" link (`/api/unsubscribe`)

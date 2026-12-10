@@ -270,6 +270,19 @@
   },
   "signup": {
     "confirmSubject": "Welcome to the Lagos Library Club, {firstName}",
-    "confirmBody": "Hi {firstName},\n\nThanks for asking to join the Lagos Library Club. We read one book a month and meet to talk about it, and new readers are always welcome.\n\nWe will write within two days with this month's book and the venue for the next meeting. If you have a question before then, just reply to this email.\n\nSee you soon,\nThe Lagos Library Club"
+    "welcomeTitle": "Welcome to the club",
+    "confirmBody": "Hi {firstName},\n\nThanks for asking to join the Lagos Library Club. We read one book a month and meet to talk about it, and new readers are always welcome.\n\nWe will write within two days with this month's book and the venue for the next meeting. If you have a question before then, just reply to this email.\n\nSee you soon,\nThe Lagos Library Club",
+    "showPhoto": true,
+    "photo": {
+      "photo": "f197293353",
+      "alt": "An open book standing on a table in front of a full bookshelf"
+    },
+    "showMeetingTimes": true,
+    "buttonLabel": "See upcoming events",
+    "buttonLink": "events.html",
+    "footer": "You’re getting this because you asked to join on lagoslibraryclub.com. Questions? Just reply."
+  },
+  "emails": {
+    "tagline": "One book a month, one long conversation"
   }
 }
