@@ -1,0 +1,623 @@
+// Lagos Library Club admin. One page, no build step, no dependencies.
+// It loads content/*.json through /api/content, lets the editor change it, and publishes it back in one commit.
+// The same renderer as the public site (tools/site.mjs) draws the previews, so what you see is what goes live.
+import { renderSite, eventWhen, fmtDate } from '/tools/site.mjs';
+import { cleanBody, slugify, checkContent } from '/tools/content-rules.mjs';
+
+const KIND = {
+  meeting: { color: 'var(--leaf)' }, circle: { color: 'var(--cyan)' }, swap: { color: 'var(--gold)' }, author: { color: 'var(--clay)' },
+};
+const PUBLIC_URL = 'https://lagoslibraryclub.com';
+
+// ---------------------------------------------------------------- tiny DOM helper
+function h(tag, attrs = {}, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'class') el.className = v;
+    else if (k === 'html') el.innerHTML = v;
+    else if (k === 'value') el.value = v;
+    else if (k === 'checked') el.checked = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const k of kids.flat(Infinity)) if (k != null && k !== false) el.append(k.nodeType ? k : document.createTextNode(k));
+  return el;
+}
+const $app = document.getElementById('app');
+const ICON = {
+  up: '<svg width="14" height="14" viewBox="0 0 14 14"><path d="M7 11V3M3.5 6.5 7 3l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+  down: '<svg width="14" height="14" viewBox="0 0 14 14"><path d="M7 3v8M3.5 7.5 7 11l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+  del: '<svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 4h8M5.5 4V2.5h3V4M4 4l.6 7.5h4.8L10 4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+};
+const iconBtn = (name, title, onclick, disabled) => h('button', { class: 'icon-btn', type: 'button', title, 'aria-label': title, onclick, disabled, html: ICON[name] });
+
+// ---------------------------------------------------------------- API
+async function api(path, opts = {}) {
+  const r = await fetch(path, { credentials: 'same-origin', headers: opts.body ? { 'Content-Type': 'application/json' } : {}, ...opts, body: opts.body && JSON.stringify(opts.body) });
+  const j = await r.json().catch(() => ({ error: `The server answered ${r.status}.` }));
+  if (r.status === 401 && path !== '/api/login') { state.content = null; renderSignIn('You were signed out. Please sign in again.'); throw new Error('signed out'); }
+  if (!r.ok) throw Object.assign(new Error(j.error || 'Something went wrong.'), { status: r.status });
+  return j;
+}
+
+// ---------------------------------------------------------------- state
+const state = { content: null, versions: null, saved: '', view: 'events', edit: null, busy: false };
+const snapshot = () => JSON.stringify(state.content);
+const dirty = () => state.content && snapshot() !== state.saved;
+const photoUrl = (id, size = '500') => `/assets/img/photo-${id}-${size}.jpg`;
+const photoById = id => state.content.photos.find(p => p.id === id);
+const today = () => new Date().toISOString().slice(0, 10);
+
+function toast(msg, error) {
+  document.querySelector('.toast')?.remove();
+  const t = h('div', { class: `toast${error ? ' toast--error' : ''}`, role: 'status' }, msg);
+  document.body.append(t);
+  setTimeout(() => t.remove(), error ? 9000 : 4000);
+}
+function changed() {
+  const s = document.querySelector('.bar__status');
+  const pub = document.querySelector('[data-publish]');
+  const d = dirty();
+  if (s) { s.className = `bar__status${d ? ' dirty' : ''}`; s.textContent = d ? 'Unpublished changes' : 'Everything is published'; }
+  if (pub) pub.disabled = !d || state.busy;
+}
+window.addEventListener('beforeunload', e => { if (dirty()) { e.preventDefault(); e.returnValue = ''; } });
+
+// path helpers: ['site', 'home', 'hero', 'title']
+const get = (path, o = state.content) => path.reduce((a, k) => (a == null ? a : a[k]), o);
+function set(path, v) { const last = path[path.length - 1]; get(path.slice(0, -1))[last] = v; changed(); }
+
+// ---------------------------------------------------------------- sign in
+function renderSignIn(message) {
+  const pw = h('input', { type: 'password', id: 'pw', autocomplete: 'current-password', required: true });
+  const err = h('p', { class: 'hint', role: 'alert', style: 'color: var(--red); margin: 12px 0 0' }, message || '');
+  const btn = h('button', { class: 'btn btn--primary', type: 'submit', style: 'width: 100%; justify-content: center; margin-top: 18px' }, 'Sign in');
+  $app.replaceChildren(h('div', { class: 'signin' }, h('form', {
+    class: 'signin__card',
+    onsubmit: async e => {
+      e.preventDefault();
+      btn.disabled = true; btn.textContent = 'Signing in…'; err.textContent = '';
+      try { await api('/api/login', { method: 'POST', body: { password: pw.value } }); await boot(); }
+      catch (x) { err.textContent = x.message; btn.disabled = false; btn.textContent = 'Sign in'; pw.select(); }
+    },
+  },
+  h('div', { class: 'stripe', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'), h('i'), h('i')),
+  h('h1', {}, 'Club admin'),
+  h('p', {}, 'Edit the Lagos Library Club website: events, posts, photos and every page’s text.'),
+  h('div', { class: 'field' }, h('label', { for: 'pw' }, 'Password'), pw),
+  btn, err)));
+  pw.focus();
+}
+
+// ---------------------------------------------------------------- shell
+const NAV = [
+  ['Content', [['events', 'Events', 'var(--leaf)'], ['posts', 'Posts', 'var(--clay)'], ['reading', 'Reading list', 'var(--gold)'], ['photos', 'Photos', 'var(--cyan)']]],
+  ['Page text', [['page:home', 'Home'], ['page:about', 'About'], ['page:events', 'Events page'], ['page:pages', 'Pages (posts) page'], ['page:contact', 'Contact'], ['club', 'Club details & footer']]],
+];
+const TITLES = { events: 'Events', posts: 'Posts', reading: 'Reading list', photos: 'Photos', club: 'Club details & footer', 'page:home': 'Home page', 'page:about': 'About page', 'page:events': 'Events page', 'page:pages': 'Pages (posts) page', 'page:contact': 'Contact page' };
+
+const fresh = new WeakSet(); // events and posts added in this visit, dropped again if left empty
+function go(view, edit = null) {
+  const list = state.content[view];
+  const target = Array.isArray(list) && typeof edit === 'number' ? list[edit] : null;
+  const empty = { events: e => !e.title.trim() && !e.date && !e.line.trim(), posts: p => !p.title.trim() && !p.excerpt.trim() && !cleanBody(p.body) };
+  for (const k of ['events', 'posts']) state.content[k] = state.content[k].filter(x => x === target || !fresh.has(x) || !empty[k](x));
+  if (target) edit = state.content[view].indexOf(target);
+  changed();
+  state.view = view; state.edit = edit; render(); window.scrollTo(0, 0);
+}
+
+function render() {
+  const side = h('nav', { class: 'side', 'aria-label': 'Sections' },
+    h('a', { class: 'side__logo', href: PUBLIC_URL, target: '_blank', rel: 'noopener' }, h('img', { src: '/favicon.svg', alt: '' }), 'Club admin'),
+    NAV.map(([group, items]) => [h('div', { class: 'side__group' }, group),
+      items.map(([v, label, color]) => h('button', { type: 'button', 'aria-current': state.view === v ? 'true' : 'false', onclick: () => go(v) },
+        color ? h('span', { class: 'dot', style: `background:${color}` }) : h('span', { class: 'dot', style: 'background:#3a4a43' }), label))]),
+    h('div', { class: 'side__foot' },
+      h('a', { href: PUBLIC_URL, target: '_blank', rel: 'noopener' }, 'Open the live site ↗'),
+      h('button', { class: 'btn--ghost', style: 'all: unset; cursor: pointer; color: #e9e4d6; font-size: 14px', onclick: signOut }, 'Sign out')));
+  const bar = h('header', { class: 'bar' },
+    h('h1', { class: 'bar__title' }, state.edit != null ? editTitle() : TITLES[state.view]),
+    h('span', { class: 'bar__status' }),
+    h('button', { class: 'btn', type: 'button', onclick: () => openPreview() }, 'Preview'),
+    h('button', { class: 'btn btn--primary', type: 'button', 'data-publish': true, onclick: publish }, 'Publish changes'));
+  const main = h('div', { class: 'content' }, view());
+  $app.replaceChildren(h('div', { class: 'shell' }, side, h('div', { class: 'main' }, bar, main)));
+  changed();
+}
+function editTitle() {
+  if (state.view === 'events') return state.edit === 'new' ? 'New event' : 'Edit event';
+  if (state.view === 'posts') return 'Edit post';
+  return TITLES[state.view];
+}
+function view() {
+  if (state.view === 'events') return state.edit != null ? eventEditor(state.edit) : eventsList();
+  if (state.view === 'posts') return state.edit != null ? postEditor(state.edit) : postsList();
+  if (state.view === 'reading') return readingView();
+  if (state.view === 'photos') return photosView();
+  if (state.view === 'club') return form(CLUB_SCHEMA);
+  if (state.view.startsWith('page:')) return form(PAGE_SCHEMA[state.view.slice(5)]);
+  return h('p', {}, 'Not found');
+}
+
+async function signOut() {
+  if (dirty() && !(await ask('Sign out without publishing?', 'Your unpublished changes will be lost.', 'Sign out'))) return;
+  await api('/api/login', { method: 'DELETE' });
+  state.content = null; state.saved = '';
+  renderSignIn();
+}
+
+// ---------------------------------------------------------------- small dialogs (no browser pop-ups)
+function ask(title, text, okLabel = 'OK', danger) {
+  return new Promise(resolve => {
+    const close = v => { m.remove(); resolve(v); };
+    const m = h('div', { class: 'modal', onclick: e => { if (e.target === m) close(false); } },
+      h('div', { class: 'modal__box modal__box--small', role: 'dialog', 'aria-modal': 'true' },
+        h('div', { class: 'modal__head' }, h('h2', {}, title)),
+        text && h('p', { class: 'hint' }, text),
+        h('div', { class: 'toolbar-row', style: 'justify-content: flex-end; margin: 0' },
+          h('button', { class: 'btn', type: 'button', onclick: () => close(false) }, 'Cancel'),
+          h('button', { class: `btn ${danger ? 'btn--danger' : 'btn--primary'}`, type: 'button', onclick: () => close(true) }, okLabel))));
+    document.body.append(m);
+    m.querySelector('.btn--primary, .btn--danger').focus();
+  });
+}
+
+// ---------------------------------------------------------------- generic fields
+function textField(path, label, { multiline, help, type = 'text', placeholder } = {}) {
+  const id = 'f-' + path.join('-');
+  const input = multiline
+    ? h('textarea', { id, rows: multiline === true ? 3 : multiline, placeholder, oninput: e => set(path, e.target.value) })
+    : h('input', { id, type, placeholder, oninput: e => set(path, e.target.value) });
+  input.value = get(path) ?? '';
+  return h('div', { class: 'field' }, h('label', { for: id }, label), input, help && h('small', {}, help));
+}
+function photoField(path, label, { altPath, help } = {}) {
+  const imgEl = h('img', { class: 'photo-field__img', alt: '' });
+  const show = () => { imgEl.src = photoUrl(get(path)); };
+  show();
+  return h('div', { class: 'field' }, h('span', { class: 'label' }, label),
+    h('div', { class: 'photo-field' }, imgEl, h('div', { class: 'photo-field__side' },
+      h('div', {}, h('button', { class: 'btn btn--small', type: 'button', onclick: () => pickPhoto(get(path), id => {
+        set(path, id);
+        const p = photoById(id);
+        if (altPath && p?.alt) { set(altPath, p.alt); const a = document.getElementById('f-' + altPath.join('-')); if (a) a.value = p.alt; }
+        show();
+      }) }, 'Change photo')),
+      altPath && textField(altPath, 'Describe the photo (for blind readers and search engines)', { multiline: 2 }),
+      help && h('small', {}, help))));
+}
+function heroFields(base) {
+  return h('div', { class: 'fields' },
+    textField([...base, 'title'], 'Big heading'),
+    textField([...base, 'lead'], 'Text under the heading', { multiline: 2 }),
+    photoField([...base, 'photo'], 'Top photo', { altPath: [...base, 'alt'] }),
+    textField([...base, 'pos'], 'Photo focus point', { help: 'Which part of the photo stays in view on phones, as “left% top%”. 50% 50% is the centre; 50% 30% keeps more of the top.' }));
+}
+// a list of rows, each with the given sub-fields; strings when sub is null
+function listField(path, label, sub, { add = {}, addLabel = 'Add', help, min = 0 } = {}) {
+  const wrap = h('div', { class: 'field' });
+  const draw = () => {
+    const arr = get(path);
+    wrap.replaceChildren(h('span', { class: 'label' }, label), help && h('small', {}, help),
+      h('div', { class: 'rowlist' }, arr.map((row, i) => h('div', { class: 'row' },
+        h('div', { class: 'row__fields', style: `--cols: ${sub ? Math.min(sub.filter(s => !s.wide).length, 3) : 1}` },
+          sub ? sub.map(s => s.photo
+            ? h('div', { style: 'grid-column: 1 / -1' }, photoField([...path, i, s.key], s.label, { altPath: s.alt ? [...path, i, s.alt] : null }))
+            : h('div', { style: s.wide ? 'grid-column: 1 / -1' : '' }, textField([...path, i, s.key], s.label, { multiline: s.multiline, placeholder: s.placeholder })))
+            : textField([...path, i], `${label.replace(/s$/, '')} ${i + 1}`, { multiline: 3 })),
+        h('div', { class: 'row__tools' },
+          iconBtn('up', 'Move up', () => { arr.splice(i - 1, 0, arr.splice(i, 1)[0]); changed(); draw(); }, i === 0),
+          iconBtn('down', 'Move down', () => { arr.splice(i + 1, 0, arr.splice(i, 1)[0]); changed(); draw(); }, i === arr.length - 1),
+          iconBtn('del', 'Remove', () => { arr.splice(i, 1); changed(); draw(); }, arr.length <= min))))),
+      h('div', {}, h('button', { class: 'btn btn--small', type: 'button', onclick: () => { arr.push(sub ? structuredClone(add) : ''); changed(); draw(); } }, `+ ${addLabel}`)));
+  };
+  draw();
+  return wrap;
+}
+
+// schema forms: [{title, hint, fields: [...]}]; field: [type, path(relative to site), label, opts]
+function form(sections) {
+  return sections.map(sec => h('section', { class: 'card' },
+    h('h2', {}, sec.title), sec.hint && h('p', { class: 'hint' }, sec.hint),
+    h('div', { class: 'fields' }, sec.fields.map(([type, rel, label, opts = {}]) => {
+      const path = ['site', ...rel.split('.')];
+      if (type === 'text') return textField(path, label, opts);
+      if (type === 'long') return textField(path, label, { multiline: true, ...opts });
+      if (type === 'hero') return heroFields(path);
+      if (type === 'photo') return photoField([...path, 'photo'], label, { altPath: [...path, 'alt'], ...opts });
+      if (type === 'list') return listField(path, label, opts.sub, opts);
+      if (type === 'strings') return listField(path, label, null, opts);
+      if (type === 'pair') return h('div', { class: 'fields fields--2' }, opts.map(([r, l, o]) => textField(['site', ...r.split('.')], l, o)));
+      return null;
+    }))));
+}
+const seo = p => ({ title: 'Search engines and sharing', hint: 'What Google and WhatsApp show when someone shares this page.', fields: [['text', `${p}.seoTitle`, 'Page title'], ['long', `${p}.seoDescription`, 'Short description']] });
+
+const PAGE_SCHEMA = {
+  home: [
+    { title: 'Top of the page', fields: [['hero', 'home.hero']] },
+    { title: '“When the club meets” box', hint: 'The meeting times, cost and address shown here are edited under Club details & footer.', fields: [
+      ['text', 'home.visitTitle', 'Heading'], ['text', 'home.visitLink', 'Link to the events page'], ['photo', 'home.visitPhoto', 'Photo beside the box']] },
+    { title: 'Reading list section', hint: 'The books themselves are under Reading list.', fields: [
+      ['text', 'home.readingTitle', 'Heading'], ['pair', '', '', [['home.readingIntro', 'Text under the heading'], ['home.readingLink', 'Link text']]]] },
+    { title: '“How we read” statement', fields: [
+      ['text', 'home.statementLabel', 'Small label'],
+      ['long', 'home.statement', 'Statement', { help: 'Put *stars* around words to make them stand out, like *what they think*.' }]] },
+    seo('home'),
+  ],
+  about: [
+    { title: 'Top of the page', fields: [['hero', 'about.hero']] },
+    { title: 'Story', fields: [['text', 'about.storyTitle', 'Heading'], ['strings', 'about.story', 'Paragraphs', { addLabel: 'Add paragraph', min: 1 }], ['text', 'about.storyLink', 'Link to the events page'], ['photo', 'about.storyPhoto', 'Photo']] },
+    { title: 'How a month works', fields: [['text', 'about.monthTitle', 'Heading'], ['text', 'about.monthIntro', 'Text under the heading'],
+      ['list', 'about.month', 'Steps', { sub: [{ key: 'title', label: 'Step heading' }, { key: 'text', label: 'Text', multiline: 2, wide: true }, { key: 'photo', alt: 'alt', label: 'Photo', photo: true }], add: { title: '', text: '', photo: 'c877', alt: '' }, addLabel: 'Add step', min: 1 }]] },
+    { title: 'What to expect', fields: [['text', 'about.expectTitle', 'Heading'], ['pair', '', '', [['about.expectIntro', 'Text under the heading'], ['about.expectLink', 'Link to the questions']]],
+      ['list', 'about.expect', 'Points', { sub: [{ key: 'title', label: 'Point' }, { key: 'text', label: 'Detail', wide: true }], add: { title: '', text: '' }, addLabel: 'Add point' }],
+      ['photo', 'about.expectPhoto', 'Photo']] },
+    seo('about'),
+  ],
+  events: [
+    { title: 'Top of the page', fields: [['hero', 'events.hero'], ['text', 'events.heroButton', 'Button text']] },
+    { title: 'Upcoming events list', hint: 'The events themselves are under Events.', fields: [['text', 'events.upcomingTitle', 'Heading'], ['pair', '', '', [['events.intro', 'Text under the heading'], ['events.joinLink', 'Link text']]]] },
+    { title: 'Kinds of event', fields: [['text', 'events.kindsTitle', 'Heading'], ['text', 'events.kindsIntro', 'Text under the heading'],
+      ...['meeting', 'circle', 'swap', 'author'].map(k => ['pair', '', '', [[`events.kinds.${k}.name`, 'Name'], [`events.kinds.${k}.text`, 'Description']]])] },
+    seo('events'),
+  ],
+  pages: [
+    { title: 'Top of the page', fields: [['hero', 'pages.hero'], ['text', 'pages.heroButton', 'Button text']] },
+    { title: 'Post list', fields: [['text', 'pages.postsTitle', 'Heading'], ['text', 'pages.postsIntro', 'Text under the heading', { help: '{count} is replaced by the number of posts.' }],
+      ['pair', '', '', [['pages.readPost', '“Read the post” link'], ['pages.backToPosts', '“Back to all posts” link']]], ['text', 'pages.moreTitle', 'Heading above other posts (on each post)']] },
+    seo('pages'),
+  ],
+  contact: [
+    { title: 'Top of the page', fields: [['hero', 'contact.hero']] },
+    { title: 'Join form', hint: 'Where the form sends to is under Club details & footer.', fields: [['text', 'contact.joinTitle', 'Heading'], ['text', 'contact.joinIntro', 'Text under the heading'],
+      ['pair', '', '', [['contact.formName', 'Name label'], ['contact.formEmail', 'Email label']]], ['pair', '', '', [['contact.formBook', 'Book label'], ['contact.formMessage', 'Message label']]],
+      ['pair', '', '', [['contact.formButton', 'Button'], ['contact.formSent', 'Thank-you message']]], ['photo', 'contact.formPhoto', 'Photo beside the form']] },
+    { title: 'Questions', fields: [['text', 'contact.faqTitle', 'Heading'], ['pair', '', '', [['contact.faqIntro', 'Text under the heading'], ['contact.faqLink', 'Link text']]],
+      ['list', 'contact.faq', 'Questions', { sub: [{ key: 'q', label: 'Question', wide: true }, { key: 'a', label: 'Answer', multiline: 2, wide: true }], add: { q: '', a: '' }, addLabel: 'Add question' }]] },
+    { title: 'Bottom band on this page', fields: [['text', 'contact.footerTitle', 'Heading'], ['text', 'contact.footerLead', 'Text']] },
+    seo('contact'),
+  ],
+};
+const CLUB_SCHEMA = [
+  { title: 'Meeting times', hint: 'Shown on the home page and in the footer of every page.', fields: [
+    ['text', 'common.meetingTimesTitle', 'Heading in the footer'],
+    ['list', 'club.meetingTimes', 'Times', { sub: [{ key: 'label', label: 'What', placeholder: 'Meeting' }, { key: 'value', label: 'When', placeholder: 'Last Saturday, 3 pm' }], add: { label: '', value: '' }, addLabel: 'Add a time', min: 1 }]] },
+  { title: 'Where and how', fields: [
+    ['long', 'club.homeAddress', 'Address on the home page', { multiline: 2, help: 'Each line shows on its own line.' }],
+    ['pair', '', '', [['club.where', 'Address in the footer'], ['club.whereNote', 'Note under it']]],
+    ['pair', '', '', [['club.cost', 'Cost'], ['club.bring', 'What to bring']]],
+    ['text', 'club.contactEmail', 'Email the join form sends to', { type: 'email' }]] },
+  { title: 'Buttons and footer band', hint: 'Used on every page except Contact, which has its own band text.', fields: [
+    ['text', 'common.joinButton', 'Main button (“Join the club”)'],
+    ['text', 'common.footerTitle', 'Footer band heading'], ['text', 'common.footerLead', 'Footer band text']] },
+];
+
+// ---------------------------------------------------------------- events
+function eventsList() {
+  const evs = state.content.events.map((e, i) => ({ e, i })).sort((a, b) => (a.e.date + a.e.time).localeCompare(b.e.date + b.e.time));
+  const past = evs.filter(x => x.e.date < today());
+  const names = state.content.site.events.kinds;
+  const item = ({ e, i }) => {
+    const d = new Date(e.date + 'T12:00:00');
+    return h('div', { class: `item${e.date < today() ? ' item--past' : ''}`, onclick: () => go('events', i), role: 'button', tabindex: 0, onkeydown: k => k.key === 'Enter' && go('events', i) },
+      h('div', { class: 'item__when' }, h('b', {}, d.getDate()), h('span', {}, d.toLocaleString('en-GB', { month: 'short' }), ' ', e.time)),
+      h('div', {}, h('div', { class: 'item__title' }, e.title || '(no title)'), h('div', { class: 'item__meta' }, e.line),
+        h('div', { style: 'margin-top: 6px' }, h('span', { class: 'tag' }, h('span', { class: 'dot', style: `background:${KIND[e.kind]?.color}` }), names[e.kind]?.name || e.kind), ' ',
+          h('span', { class: 'item__meta' }, eventWhen(e)))),
+      h('span', { class: 'btn btn--small' }, 'Edit'));
+  };
+  return [
+    h('p', { class: 'hint' }, 'Everything on the Events page, in date order. Add an event, then press Publish changes at the top to put it on the site.'),
+    h('div', { class: 'toolbar-row' }, h('button', { class: 'btn btn--primary', type: 'button', onclick: () => go('events', 'new') }, '+ Add event'),
+      past.length ? h('button', { class: 'btn', type: 'button', onclick: async () => {
+        if (!(await ask(`Remove ${past.length} past event${past.length > 1 ? 's' : ''}?`, 'They are taken off the Events page when you publish.', 'Remove'))) return;
+        state.content.events = state.content.events.filter(e => e.date >= today()); changed(); render();
+      } }, `Remove ${past.length} past event${past.length > 1 ? 's' : ''}`) : null),
+    evs.length ? h('div', { class: 'list' }, evs.map(item)) : h('div', { class: 'empty' }, 'No events yet.'),
+  ];
+}
+function eventEditor(i) {
+  const isNew = i === 'new';
+  const e = isNew ? { kind: 'meeting', title: '', line: '', date: '', time: '15:00' } : state.content.events[i];
+  if (isNew) { fresh.add(e); state.content.events.push(e); state.edit = i = state.content.events.length - 1; changed(); }
+  const path = ['events', i];
+  const names = state.content.site.events.kinds;
+  const when = h('small', {}, e.date ? `Shows as: ${eventWhen(e)}` : '');
+  const upd = () => { when.textContent = e.date ? `Shows as: ${eventWhen(e)}` : ''; };
+  return h('div', { class: 'card' }, h('div', { class: 'fields' },
+    h('div', { class: 'field' }, h('span', { class: 'label' }, 'Kind of event'), h('div', { class: 'kinds', role: 'radiogroup' },
+      Object.keys(KIND).map(k => h('label', {}, h('input', { type: 'radio', name: 'kind', value: k, checked: e.kind === k, onchange: () => set([...path, 'kind'], k) }),
+        h('span', { class: 'dot', style: `background:${KIND[k].color}` }), names[k].name)))),
+    textField([...path, 'title'], 'Title', { placeholder: 'Monthly meeting: Things Fall Apart' }),
+    textField([...path, 'line'], 'One line about it', { placeholder: 'Venue sent a week before.' }),
+    h('div', { class: 'fields fields--2', oninput: upd },
+      textField([...path, 'date'], 'Date', { type: 'date' }), textField([...path, 'time'], 'Start time', { type: 'time' })),
+    when,
+    h('div', { class: 'toolbar-row', style: 'margin: 8px 0 0' },
+      h('button', { class: 'btn btn--primary', type: 'button', onclick: () => {
+        const errs = [];
+        if (!e.title.trim()) errs.push('Write a title.');
+        if (!e.date) errs.push('Choose a date.');
+        if (errs.length) return toast(errs.join(' '), true);
+        go('events'); toast('Event ready. Press Publish changes to put it on the site.');
+      } }, 'Done'),
+      h('button', { class: 'btn btn--danger', type: 'button', style: 'margin-left: auto', onclick: async () => {
+        if (!(await ask('Delete this event?', e.title, 'Delete', true))) return;
+        state.content.events.splice(i, 1); changed(); go('events');
+      } }, 'Delete event'))));
+}
+
+// ---------------------------------------------------------------- posts
+function postsList() {
+  const posts = state.content.posts.map((p, i) => ({ p, i })).sort((a, b) => b.p.date.localeCompare(a.p.date));
+  return [
+    h('p', { class: 'hint' }, 'Posts appear on the Pages page, newest first, and each one gets its own page. Save a post as a draft to keep it off the site while you work on it.'),
+    h('div', { class: 'toolbar-row' }, h('button', { class: 'btn btn--primary', type: 'button', onclick: () => {
+      const p = { slug: '', date: today(), tag: 'Club news', author: 'the club', title: '', excerpt: '', photo: state.content.photos[0].id, alt: state.content.photos[0].alt, pos: '50% 50%', body: '<p></p>', draft: true };
+      fresh.add(p); state.content.posts.unshift(p); changed(); go('posts', 0);
+    } }, '+ New post')),
+    h('div', { class: 'list' }, posts.map(({ p, i }) => h('div', { class: 'item', role: 'button', tabindex: 0, onclick: () => go('posts', i), onkeydown: k => k.key === 'Enter' && go('posts', i) },
+      h('img', { class: 'item__thumb', src: photoUrl(p.photo), alt: '' }),
+      h('div', {}, h('div', { class: 'item__title' }, p.title || '(no title)'), h('div', { class: 'item__meta' }, `${fmtDate(p.date)} · ${p.tag}`),
+        p.draft ? h('div', { style: 'margin-top: 6px' }, h('span', { class: 'tag tag--draft' }, 'Draft: not on the site')) : null),
+      h('span', { class: 'btn btn--small' }, 'Edit')))),
+  ];
+}
+function postEditor(i) {
+  const p = state.content.posts[i];
+  const path = ['posts', i];
+  const slugAuto = !p.slug;
+  const tags = [...new Set(state.content.posts.map(x => x.tag).filter(Boolean))];
+  const slugInput = textField([...path, 'slug'], 'Web address', { help: `The post will live at ${PUBLIC_URL}/post-${p.slug || '…'}.html` });
+  const titleField = textField([...path, 'title'], 'Title');
+  titleField.querySelector('input').addEventListener('input', ev => {
+    if (slugAuto) { const s = slugify(ev.target.value); set([...path, 'slug'], s); slugInput.querySelector('input').value = s; }
+  });
+  slugInput.querySelector('input').addEventListener('input', ev => { slugInput.querySelector('small').textContent = `The post will live at ${PUBLIC_URL}/post-${ev.target.value || '…'}.html`; });
+  const draft = h('label', { style: 'display: flex; gap: 10px; align-items: center; cursor: pointer' },
+    h('input', { type: 'checkbox', checked: !!p.draft, onchange: ev => set([...path, 'draft'], ev.target.checked || undefined) }),
+    'Draft: keep this post off the site for now');
+  return [
+    h('section', { class: 'card' }, h('div', { class: 'fields' },
+      titleField,
+      textField([...path, 'excerpt'], 'Short summary', { multiline: 2, help: 'Shown on the Pages list and under the title.' }),
+      h('div', { class: 'fields fields--2' },
+        textField([...path, 'date'], 'Date', { type: 'date' }),
+        (() => { const f = textField([...path, 'tag'], 'Label', { help: 'For example: ' + tags.join(', ') }); f.querySelector('input').setAttribute('list', 'tags'); return f; })()),
+      h('datalist', { id: 'tags' }, tags.map(t => h('option', { value: t }))),
+      h('div', { class: 'fields fields--2' }, textField([...path, 'author'], 'Written by'), slugInput),
+      draft)),
+    h('section', { class: 'card' }, h('h2', {}, 'Photo'), h('div', { class: 'fields', style: 'margin-top: 12px' },
+      photoField([...path, 'photo'], 'Photo at the top', { altPath: [...path, 'alt'] }),
+      textField([...path, 'pos'], 'Photo focus point', { help: '50% 50% is the centre of the photo. Lower the second number to keep more of the top in view.' }))),
+    h('section', { class: 'card' }, h('h2', {}, 'Text'), h('p', { class: 'hint' }, 'Write or paste the post. Use the buttons for headings, quotes and lists.'), richText([...path, 'body'])),
+    h('div', { class: 'toolbar-row' },
+      h('button', { class: 'btn btn--primary', type: 'button', onclick: () => {
+        p.body = cleanBody(p.body);
+        const errs = checkContent({ ...state.content, posts: [p] }).filter(x => x.startsWith('Post'));
+        if (errs.length) return toast(errs.map(x => x.replace(/^Post 1 \(“[^”]*”\)|^Post 1/, '')).map(x => x.replace(/^: /, '')).join('\n'), true);
+        go('posts'); toast(p.draft ? 'Saved as a draft. It stays off the site.' : 'Post ready. Press Publish changes to put it on the site.');
+      } }, 'Done'),
+      h('button', { class: 'btn', type: 'button', onclick: () => openPreview(`post-${p.slug}.html`, true) }, 'Preview this post'),
+      h('button', { class: 'btn btn--danger', type: 'button', style: 'margin-left: auto', onclick: async () => {
+        if (!(await ask('Delete this post?', `“${p.title || 'Untitled'}” is taken off the site when you publish.`, 'Delete', true))) return;
+        state.content.posts.splice(i, 1); changed(); go('posts');
+      } }, 'Delete post')),
+  ];
+}
+function richText(path) {
+  const area = h('div', { class: 'rte__area', contenteditable: 'true', role: 'textbox', 'aria-multiline': 'true', 'aria-label': 'Post text', html: get(path) });
+  document.execCommand('defaultParagraphSeparator', false, 'p');
+  const sync = () => set(path, area.innerHTML);
+  area.addEventListener('input', sync);
+  area.addEventListener('blur', () => { const c = cleanBody(area.innerHTML); set(path, c); });
+  area.addEventListener('paste', e => {
+    e.preventDefault();
+    const html = e.clipboardData.getData('text/html');
+    const text = e.clipboardData.getData('text/plain');
+    const clean = html ? cleanBody(html) : text.split(/\n{2,}/).map(t => `<p>${t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\n/g, '<br>')}</p>`).join('');
+    document.execCommand('insertHTML', false, clean);
+  });
+  const cmd = (c, v) => () => { area.focus(); document.execCommand(c, false, v); sync(); };
+  const tools = [['Paragraph', cmd('formatBlock', 'p')], ['Heading', cmd('formatBlock', 'h2')], ['Small heading', cmd('formatBlock', 'h3')],
+    ['B', cmd('bold')], ['I', cmd('italic')], ['Quote', cmd('formatBlock', 'blockquote')], ['• List', cmd('insertUnorderedList')], ['1. List', cmd('insertOrderedList')],
+    ['Link', () => {
+      const sel = window.getSelection();
+      const range = sel.rangeCount ? sel.getRangeAt(0) : null;
+      linkDialog(url => { area.focus(); if (range) { sel.removeAllRanges(); sel.addRange(range); } document.execCommand(url ? 'createLink' : 'unlink', false, url); sync(); });
+    }]];
+  return h('div', { class: 'rte' }, h('div', { class: 'rte__tools' }, tools.map(([l, f]) => h('button', { type: 'button', onmousedown: e => e.preventDefault(), onclick: f, style: l === 'B' ? 'font-weight:600' : l === 'I' ? 'font-style:italic' : '' }, l))), area);
+}
+function linkDialog(done) {
+  const input = h('input', { type: 'text', placeholder: 'https://… or contact.html' });
+  const close = v => { m.remove(); if (v !== undefined) done(v); };
+  const m = h('div', { class: 'modal' }, h('form', { class: 'modal__box modal__box--small', onsubmit: e => { e.preventDefault(); close(input.value.trim()); } },
+    h('div', { class: 'modal__head' }, h('h2', {}, 'Add a link')),
+    h('p', { class: 'hint' }, 'Select some words first, then paste the web address here. Leave it empty to remove a link.'), input,
+    h('div', { class: 'toolbar-row', style: 'justify-content: flex-end; margin: 16px 0 0' },
+      h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), h('button', { class: 'btn btn--primary', type: 'submit' }, 'Add link'))));
+  document.body.append(m); input.focus();
+}
+
+// ---------------------------------------------------------------- reading list
+function readingView() {
+  const sub = [{ key: 'title', label: 'Book' }, { key: 'author', label: 'Author' }, { key: 'note', label: 'Month or year', placeholder: 'Dec' }];
+  const add = { title: '', author: '', note: '' };
+  return [
+    h('p', { class: 'hint' }, 'The three lists in the reading list section of the home page.'),
+    ...[['comingUp', 'comingUpLabel'], ['lastSeason', 'lastSeasonLabel'], ['favourites', 'favouritesLabel']].map(([k, l]) =>
+      h('section', { class: 'card' }, h('div', { class: 'fields' },
+        textField(['site', 'readingList', l], 'List heading'),
+        listField(['site', 'readingList', k], 'Books', sub, { add, addLabel: 'Add book' })))),
+  ];
+}
+
+// ---------------------------------------------------------------- photos
+function usesOf(id) {
+  const out = [];
+  const walk = (o, where) => {
+    if (Array.isArray(o)) o.forEach((x, i) => walk(x, where));
+    else if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) { if (k === 'photo' && v === id) out.push(where); else walk(v, where); }
+  };
+  for (const [k, v] of Object.entries(state.content.site)) walk(v, `${k} page`);
+  state.content.posts.forEach(p => { if (p.photo === id) out.push(`post “${p.title}”`); });
+  return [...new Set(out)];
+}
+function photosView() {
+  const lib = h('div', { class: 'photos-lib' });
+  const draw = () => lib.replaceChildren(...[...state.content.photos].reverse().map(p => {
+    const used = usesOf(p.id);
+    return h('div', { class: 'photo-card' }, h('img', { src: photoUrl(p.id), alt: '' }), h('div', {},
+      h('textarea', { 'aria-label': 'Description', placeholder: 'Describe the photo', oninput: e => { p.alt = e.target.value; changed(); } }, p.alt || ''),
+      h('span', { class: 'item__meta' }, p.credit ? `Stand-in photo by ${p.credit}` : 'The club’s own photo'),
+      h('span', { class: 'item__meta' }, used.length ? `Used on: ${used.join(', ')}` : 'Not used anywhere yet'),
+      !used.length ? h('button', { class: 'btn btn--small btn--danger', type: 'button', style: 'justify-self: start', onclick: async () => {
+        if (!(await ask('Remove this photo from the library?', 'It is no longer offered in the photo picker.', 'Remove', true))) return;
+        state.content.photos = state.content.photos.filter(x => x !== p); changed(); draw();
+      } }, 'Remove') : null));
+  }));
+  draw();
+  return [
+    h('p', { class: 'hint' }, 'Every photo the site can use. Upload the club’s own photos here, or straight from any “Change photo” button. Photos are resized for phones automatically.'),
+    uploader(() => draw()),
+    h('div', { style: 'height: 18px' }), lib,
+  ];
+}
+function uploader(onDone) {
+  const input = h('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true, onchange: () => go2(input.files) });
+  const label = h('span', {}, h('b', {}, 'Upload photos'), h('br'), 'Click here, or drag photos onto this box. JPEG, PNG or HEIC from a phone.');
+  const box = h('div', { class: 'drop', role: 'button', tabindex: 0, onclick: () => input.click(), onkeydown: e => e.key === 'Enter' && input.click(),
+    ondragover: e => { e.preventDefault(); box.classList.add('over'); }, ondragleave: () => box.classList.remove('over'),
+    ondrop: e => { e.preventDefault(); box.classList.remove('over'); go2(e.dataTransfer.files); } }, label, input);
+  async function go2(files) {
+    for (const f of [...files]) {
+      label.textContent = `Uploading ${f.name}…`;
+      try { const id = await uploadPhoto(f); onDone(id); toast('Photo uploaded. Press Publish changes when you are ready.'); }
+      catch (e) { toast(`${f.name}: ${e.message}`, true); }
+    }
+    label.replaceChildren(h('b', {}, 'Upload photos'), h('br'), 'Click here, or drag photos onto this box.');
+  }
+  return box;
+}
+async function uploadPhoto(file) {
+  const bmp = await createImageBitmap(file).catch(() => { throw new Error('This file could not be opened as a photo. Try a JPEG or PNG.'); });
+  const id = 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const enc = async w => {
+    const scale = Math.min(1, w / bmp.width);
+    const c = Object.assign(document.createElement('canvas'), { width: Math.round(bmp.width * scale), height: Math.round(bmp.height * scale) });
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.84));
+    const b64 = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result.split(',')[1]); fr.readAsDataURL(blob); });
+    return { b64, w: c.width, h: c.height };
+  };
+  const full = bmp.width >= 1280;
+  const [s500, s960, sFull] = await Promise.all([enc(500), enc(960), full ? enc(1280) : null]);
+  const sizes = { 500: s500.b64, 960: s960.b64, ...(full ? { full: sFull.b64 } : {}) };
+  await api('/api/photo', { method: 'POST', body: { id, sizes } });
+  const top = full ? sFull : s960;
+  state.content.photos.push({ id, width: top.w, height: top.h, full, alt: '', source: 'own', credit: '' });
+  changed();
+  return id;
+}
+function pickPhoto(current, done) {
+  const close = () => m.remove();
+  const grid = h('div', { class: 'grid-photos' });
+  const draw = () => grid.replaceChildren(...[...state.content.photos].reverse().map(p =>
+    h('button', { type: 'button', 'aria-pressed': p.id === current ? 'true' : 'false', title: p.alt, onclick: () => { close(); done(p.id); } }, h('img', { src: photoUrl(p.id), alt: p.alt }))));
+  draw();
+  const m = h('div', { class: 'modal', onclick: e => { if (e.target === m) close(); } }, h('div', { class: 'modal__box', role: 'dialog', 'aria-modal': 'true' },
+    h('div', { class: 'modal__head' }, h('h2', {}, 'Choose a photo'), h('button', { class: 'btn', type: 'button', onclick: close }, 'Close')),
+    uploader(id => { close(); done(id); }), h('div', { style: 'height: 16px' }), grid));
+  document.body.append(m);
+}
+
+// ---------------------------------------------------------------- preview
+const PREVIEW_PAGES = () => [['index.html', 'Home'], ['about.html', 'About'], ['events.html', 'Events'], ['pages.html', 'Pages'], ['contact.html', 'Contact'],
+  ...state.content.posts.map(p => [`post-${p.slug}.html`, `Post: ${p.title || 'untitled'}`])];
+function openPreview(file = 'index.html', includeDrafts) {
+  const c = structuredClone(state.content);
+  c.posts = c.posts.map(p => ({ ...p, body: cleanBody(p.body), draft: includeDrafts && `post-${p.slug}.html` === file ? false : p.draft }));
+  let pages;
+  try { pages = new Map(renderSite(c)); } catch (e) { return toast('The preview could not be drawn: ' + e.message, true); }
+  if (!pages.has(file)) file = pages.has(PREVIEW_PAGES().find(([f]) => pages.has(f))?.[0]) ? 'index.html' : 'index.html';
+  const frame = h('iframe', { title: 'Preview' });
+  const show = f => {
+    const html = pages.get(f) || pages.get('index.html');
+    frame.srcdoc = html.replace('<head>', `<head><base href="${location.origin}/" target="_self">`);
+  };
+  const sel = h('select', { onchange: e => show(e.target.value) }, PREVIEW_PAGES().filter(([f]) => pages.has(f)).map(([f, l]) => h('option', { value: f, selected: f === file }, l)));
+  frame.addEventListener('load', () => {
+    // keep links inside the preview
+    const d = frame.contentDocument;
+    d?.addEventListener('click', e => {
+      const a = e.target.closest('a[href]');
+      if (!a) return;
+      const href = a.getAttribute('href').split('#')[0];
+      if (pages.has(href)) { e.preventDefault(); sel.value = href; show(href); }
+      else if (href && !href.startsWith('#')) e.preventDefault();
+    });
+  });
+  const seg = h('div', { class: 'seg' },
+    h('button', { type: 'button', 'aria-pressed': 'true', onclick: e => { frame.classList.remove('phone'); seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === e.target)); } }, 'Computer'),
+    h('button', { type: 'button', 'aria-pressed': 'false', onclick: e => { frame.classList.add('phone'); seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === e.target)); } }, 'Phone'));
+  const p = h('div', { class: 'preview' },
+    h('div', { class: 'preview__bar' }, h('b', { style: 'font-family: var(--display); font-size: 20px; font-weight: 500' }, 'Preview'), sel, seg,
+      h('span', { style: 'margin-left: auto; font-size: 14px; color: #9ba197' }, 'Not live yet: this is how the site will look after you publish.'),
+      h('button', { class: 'btn', type: 'button', onclick: () => p.remove() }, 'Close preview')),
+    h('div', { class: 'preview__frame' }, frame));
+  document.body.append(p);
+  show(file);
+}
+
+// ---------------------------------------------------------------- publish
+async function publish() {
+  if (!dirty() || state.busy) return;
+  state.content.posts.forEach(p => { p.body = cleanBody(p.body); });
+  const problems = checkContent(state.content);
+  if (problems.length) return toast('Please fix these first:\n' + problems.slice(0, 6).join('\n'), true);
+  const summary = describeChanges();
+  if (!(await ask('Publish these changes?', `${summary}. The live site updates about a minute after you publish.`, 'Publish'))) return;
+  state.busy = true; changed();
+  const btn = document.querySelector('[data-publish]');
+  btn.textContent = 'Publishing…';
+  try {
+    const r = await api('/api/content', { method: 'POST', body: { content: state.content, versions: state.versions, summary } });
+    state.versions = r.versions;
+    state.saved = snapshot();
+    toast(r.changed === false ? 'Nothing had changed.' : 'Published. The live site shows it in about a minute.');
+  } catch (e) {
+    if (e.message !== 'signed out') toast(e.message, true);
+  } finally {
+    state.busy = false; btn.textContent = 'Publish changes'; changed();
+  }
+}
+function describeChanges() {
+  const before = JSON.parse(state.saved), now = state.content;
+  const out = [];
+  const diff = (a, b, label) => { if (JSON.stringify(a) !== JSON.stringify(b)) out.push(label); };
+  const n = (a, b, word) => { const d = b.length - a.length; if (d > 0) out.push(`add ${d} ${word}${d > 1 ? 's' : ''}`); else if (d < 0) out.push(`remove ${-d} ${word}${d < -1 ? 's' : ''}`); else diff(a, b, `update ${word}s`); };
+  n(before.events, now.events, 'event');
+  n(before.posts, now.posts, 'post');
+  n(before.photos, now.photos, 'photo');
+  for (const k of Object.keys(now.site)) diff(before.site[k], now.site[k], { common: 'update buttons and footer', club: 'update club details', readingList: 'update the reading list' }[k] || `update the ${k} page text`);
+  const s = out.join(', ') || 'Update the site';
+  return s[0].toUpperCase() + s.slice(1);
+}
+
+// ---------------------------------------------------------------- start
+async function boot() {
+  const r = await api('/api/content');
+  state.content = r.content; state.versions = r.versions; state.saved = snapshot();
+  render();
+}
+(async () => {
+  try {
+    const s = await api('/api/login');
+    if (s.signedIn) await boot(); else renderSignIn();
+  } catch (e) {
+    if (e.message !== 'signed out') $app.replaceChildren(h('div', { class: 'signin' }, h('div', { class: 'signin__card' }, h('h1', {}, 'The admin could not start'), h('p', {}, e.message))));
+  }
+})();

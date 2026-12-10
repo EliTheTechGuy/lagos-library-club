@@ -1,0 +1,271 @@
+{
+  "common": {
+    "joinButton": "Join the club",
+    "footerTitle": "Come to the next meeting",
+    "footerLead": "Write to us and we send the date, the book and the venue.",
+    "meetingTimesTitle": "Meeting times"
+  },
+  "club": {
+    "meetingTimes": [
+      {
+        "label": "Meeting",
+        "value": "Last Saturday, 3 pm"
+      },
+      {
+        "label": "Circle",
+        "value": "2nd Wednesday, 6:30 pm"
+      }
+    ],
+    "where": "Meetings across Lagos",
+    "whereNote": "The venue goes to members a week before each meeting.",
+    "homeAddress": "Across Lagos\nVenue sent with your invitation",
+    "cost": "Free to join",
+    "bring": "The book, finished or not",
+    "contactEmail": "hello@lagoslibraryclub.example"
+  },
+  "readingList": {
+    "comingUpLabel": "Coming up",
+    "lastSeasonLabel": "Last season",
+    "favouritesLabel": "Members' favourites",
+    "comingUp": [
+      {
+        "title": "My Sister, the Serial Killer",
+        "author": "Oyinkan Braithwaite",
+        "note": "Dec"
+      },
+      {
+        "title": "Stay With Me",
+        "author": "Ayọ̀bámi Adébáyọ̀",
+        "note": "Jan"
+      },
+      {
+        "title": "The Fishermen",
+        "author": "Chigozie Obioma",
+        "note": "Feb"
+      }
+    ],
+    "lastSeason": [
+      {
+        "title": "Purple Hibiscus",
+        "author": "Chimamanda Ngozi Adichie",
+        "note": "Nov"
+      },
+      {
+        "title": "Welcome to Lagos",
+        "author": "Chibundu Onuzo",
+        "note": "Oct"
+      },
+      {
+        "title": "Season of Crimson Blossoms",
+        "author": "Abubakar Adam Ibrahim",
+        "note": "Sep"
+      }
+    ],
+    "favourites": [
+      {
+        "title": "Things Fall Apart",
+        "author": "Chinua Achebe",
+        "note": "1958"
+      },
+      {
+        "title": "The Famished Road",
+        "author": "Ben Okri",
+        "note": "1991"
+      },
+      {
+        "title": "Half of a Yellow Sun",
+        "author": "Chimamanda Ngozi Adichie",
+        "note": "2006"
+      }
+    ]
+  },
+  "home": {
+    "seoTitle": "Lagos Library Club: a monthly book club in Lagos",
+    "seoDescription": "One book a month, read at your own pace and talked through together on the last Saturday. New readers welcome.",
+    "hero": {
+      "photo": "f197293353",
+      "alt": "An open book standing on a table in front of a full bookshelf",
+      "pos": "50% 55%",
+      "title": "A book club for readers in Lagos",
+      "lead": "One book a month and one long conversation about it. New readers are welcome at every meeting."
+    },
+    "visitPhoto": {
+      "photo": "f203273534",
+      "alt": "Two readers pointing at the pages of an open book together"
+    },
+    "statement": "We read one book a month, slowly and together. Nobody has to finish it, nobody has to like it, and everybody gets to say *what they think* before we go home.",
+    "visitTitle": "When the club meets",
+    "visitLink": "See the dates",
+    "readingTitle": "The club’s reading list",
+    "readingIntro": "Chosen by a members' vote each month.",
+    "readingLink": "See every meeting",
+    "statementLabel": "How we read"
+  },
+  "about": {
+    "seoTitle": "About the Lagos Library Club: who we are and how we read",
+    "seoDescription": "A reading group of Lagos readers who choose one book together each month and meet to talk it through.",
+    "hero": {
+      "photo": "f191635636",
+      "alt": "A reader holding an open book in a bright room by a window",
+      "pos": "50% 40%",
+      "title": "A reading club run by Lagos readers",
+      "lead": "A monthly meeting, a shelf to swap from and time to talk. Open to anyone who reads in English."
+    },
+    "storyTitle": "Why the club exists",
+    "story": [
+      "In Lagos most reading happens alone: in traffic, on a lunch break, late at night when the house is quiet.",
+      "The club gives those books a room. Each month we choose one title, read it at our own pace and meet to talk it through.",
+      "Some of us read every page twice. Some come for the conversation. Both are welcome."
+    ],
+    "storyLink": "See the next meetings",
+    "storyPhoto": {
+      "photo": "f181219292",
+      "alt": "An older reader turning the pages of a paperback"
+    },
+    "monthTitle": "How a month in the club works",
+    "monthIntro": "Four weeks and one book, from the vote to the last word.",
+    "month": [
+      {
+        "photo": "c877",
+        "alt": "A tall stack of books waiting to be chosen",
+        "title": "Week one: we choose",
+        "text": "Members vote on three titles. The winner is announced by the first Sunday of the month."
+      },
+      {
+        "photo": "f198191944",
+        "alt": "An open book with two apples on a wooden table",
+        "title": "Weeks two and three: we read",
+        "text": "Read at your own pace. A short guide with five questions goes out halfway through."
+      },
+      {
+        "photo": "f196893635",
+        "alt": "Hands holding an open book while notes are written in a notebook",
+        "title": "Last Saturday: we meet",
+        "text": "Two hours of talk and tea. Everyone speaks once before anyone speaks twice."
+      }
+    ],
+    "expectTitle": "What to expect at a meeting",
+    "expectIntro": "Small groups, plain talk and no homework.",
+    "expectLink": "Read the questions new members ask",
+    "expect": [
+      {
+        "title": "Come as you are",
+        "text": "Half-read books and first-timers are normal here."
+      },
+      {
+        "title": "One voice at a time",
+        "text": "A host keeps the talk moving and makes room for quiet readers."
+      },
+      {
+        "title": "Bring a friend",
+        "text": "Guests can sit in on any meeting before joining."
+      },
+      {
+        "title": "Swap a book",
+        "text": "A shelf travels with us. Leave one, take one home."
+      }
+    ],
+    "expectPhoto": {
+      "photo": "f182426609",
+      "alt": "A stack of books in many colours on a table"
+    }
+  },
+  "events": {
+    "seoTitle": "Events at the Lagos Library Club: meetings, swaps and author evenings",
+    "seoDescription": "Dates for the next three months of book club meetings, reading circles, book swaps and author evenings in Lagos.",
+    "hero": {
+      "photo": "f198191944",
+      "alt": "An open book with two apples on a wooden table",
+      "pos": "50% 55%",
+      "title": "Book club events in Lagos",
+      "lead": "Monthly meetings, reading circles, book swaps and author evenings. Every event is free for members."
+    },
+    "heroButton": "See the dates",
+    "upcomingTitle": "Upcoming events",
+    "intro": "The next three months. Members get the venue a week before.",
+    "joinLink": "Ask to join",
+    "kindsTitle": "Four kinds of club evening",
+    "kindsIntro": "Each colour on the list above marks one of them.",
+    "kinds": {
+      "meeting": {
+        "name": "Monthly meeting",
+        "text": "The month’s book, two hours of talk and tea on the last Saturday."
+      },
+      "circle": {
+        "name": "Reading circle",
+        "text": "A short story or a poem read aloud together on a weekday evening."
+      },
+      "swap": {
+        "name": "Book swap",
+        "text": "Bring what you have finished and leave with something new."
+      },
+      "author": {
+        "name": "Author evening",
+        "text": "A writer talks about their work and answers members’ questions."
+      }
+    }
+  },
+  "pages": {
+    "seoTitle": "Pages from the Lagos Library Club: meeting notes and reading lists",
+    "seoDescription": "Notes from our meetings, reading lists and ideas for reading together, written by members of the Lagos Library Club.",
+    "hero": {
+      "photo": "f195053383",
+      "alt": "A quiet reading room with wooden shelves, a round table and cushioned chairs",
+      "pos": "50% 55%",
+      "title": "Pages from the Lagos Library Club",
+      "lead": "Notes from our meetings, reading lists and ideas for reading together, written by members."
+    },
+    "heroButton": "Read the latest",
+    "postsTitle": "Latest posts",
+    "postsIntro": "{count} posts so far, newest first.",
+    "readPost": "Read the post",
+    "backToPosts": "Back to all posts",
+    "moreTitle": "More from Pages"
+  },
+  "contact": {
+    "seoTitle": "Contact the Lagos Library Club: ask to join or ask a question",
+    "seoDescription": "Write to the Lagos Library Club to join the next meeting. We reply within two days with the book and the venue.",
+    "hero": {
+      "photo": "c822",
+      "alt": "Two sharpened pencils on a bright yellow ground",
+      "pos": "30% 50%",
+      "title": "Contact the Lagos Library Club",
+      "lead": "Ask to join or ask us anything. We reply within two days with the next book and the venue."
+    },
+    "joinTitle": "Ask to join the club",
+    "joinIntro": "Tell us a little about what you read. We reply within two days.",
+    "formName": "Your name",
+    "formEmail": "Email",
+    "formBook": "A book you loved lately",
+    "formMessage": "Anything else",
+    "formButton": "Join the club",
+    "formSent": "Your request to join is in. We reply within two days.",
+    "formPhoto": {
+      "photo": "d183",
+      "alt": "An open notebook with a pencil across its pages on a dark wooden table"
+    },
+    "faqTitle": "Questions new members ask",
+    "faqIntro": "Something else on your mind?",
+    "faqLink": "Write to us",
+    "faq": [
+      {
+        "q": "Do I have to finish the book?",
+        "a": "No. Come with what you have read; the talk always has room for half a book."
+      },
+      {
+        "q": "Does it cost anything?",
+        "a": "Joining is free. Some venues ask for a small drinks order."
+      },
+      {
+        "q": "Where are meetings held?",
+        "a": "At partner spaces across Lagos. Members get the venue a week before each meeting."
+      },
+      {
+        "q": "Can I bring a friend?",
+        "a": "Yes. Guests can sit in on any meeting before they decide to join."
+      }
+    ],
+    "footerTitle": "See you at the next meeting",
+    "footerLead": "Monthly meetings on the last Saturday, reading circles on the second Wednesday."
+  }
+}
