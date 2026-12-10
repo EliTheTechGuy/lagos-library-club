@@ -96,6 +96,7 @@ export function checkContent({ site, events, posts, photos }) {
   photoOk(site.about.expectPhoto.photo, 'About page, “what to expect” photo');
   site.about.month.forEach((m, i) => photoOk(m.photo, `About page, month step ${i + 1}`));
   photoOk(site.contact.formPhoto.photo, 'Contact page photo');
+  if (site.signup?.showPhoto && site.signup.photo) photoOk(site.signup.photo.photo, 'Welcome email photo');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(site.club.contactEmail || '')) errs.push('Club details: the contact email does not look right.');
   return errs;
 }

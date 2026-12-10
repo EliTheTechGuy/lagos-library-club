@@ -1,4 +1,5 @@
-// The look of every email the club sends: welcome, sign-up note and newsletters.
+// The look of every email the club sends: welcome, sign-up note and newsletters. Pure functions, no Node:
+// the server sends with them (api/_members.js) and the admin previews with them.
 // Email apps are old-fashioned: tables for layout, inline styles, PNG/JPG images on full URLs, no SVG.
 // Colours and fonts match the website (tools/site.mjs). EB Garamond and Jost load in Apple Mail and iOS;
 // Gmail and Outlook fall back to Georgia and Helvetica.
@@ -43,7 +44,7 @@ ${title ? `<div style="font-family:${SERIF};font-size:21px;color:${C.ink};margin
 }
 
 // The frame: cream page, colour stripe, logo, optional photo, white card, dark footer.
-export function layout({ preheader = '', photo, photoAlt = '', title, body, footer }) {
+export function layout({ preheader = '', photo, photoAlt = '', title, body, footer, tagline = 'One book a month, one long conversation' }) {
   const stripe = C.stripe.map(c => `<td bgcolor="${c}" height="6" style="height:6px;font-size:0;line-height:0">&nbsp;</td>`).join('');
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -70,11 +71,82 @@ export function layout({ preheader = '', photo, photoAlt = '', title, body, foot
   </td></tr></table>
 </td></tr>
 <tr><td style="padding:22px 8px 0;font-family:${SANS};font-size:13px;line-height:1.6;color:${C.muted};text-align:center">
-  ${footer || ''}<br><a href="${SITE}" style="color:${C.muted}">lagoslibraryclub.com</a> &nbsp;·&nbsp; One book a month, one long conversation
+  ${footer || ''}<br><a href="${SITE}" style="color:${C.muted}">lagoslibraryclub.com</a> &nbsp;·&nbsp; ${esc(tagline)}
 </td></tr>
 </table></td></tr></table>
 </body></html>`;
 }
 
-export const heroPhoto = site => `${SITE}/assets/img/photo-${site.home.hero.photo}-960.jpg`;
+export const photoSrc = id => `${SITE}/assets/img/photo-${id}-960.jpg`;
 export const meetingRows = site => [...site.club.meetingTimes.map(t => [t.label, t.value]), ['Where', site.club.where], ['Cost', site.club.cost], ['Bring', site.club.bring]];
+
+// ---------------------------------------------------------------- the three emails
+// Every editable word lives in site.json: signup.* (welcome email) and emails.tagline (footer line).
+const fill = (t, m) => String(t || '').replace(/\{(name|firstName|email|book)\}/g, (_, k) => (k === 'firstName' ? m.name.split(/\s+/)[0] : m[k] || ''));
+const link = href => (/^(https?:|mailto:)/.test(href) ? href : `${SITE}/${String(href || '').replace(/^\//, '')}`);
+export const WELCOME_DEFAULTS = {
+  confirmSubject: 'Welcome to the Lagos Library Club, {firstName}',
+  welcomeTitle: 'Welcome to the club',
+  confirmBody: 'Hi {firstName},\n\nThanks for asking to join. We will write within two days with the book and the venue.',
+  showPhoto: true, showMeetingTimes: true, buttonLabel: 'See upcoming events', buttonLink: 'events.html',
+  footer: 'You’re getting this because you asked to join on lagoslibraryclub.com. Questions? Just reply.',
+};
+
+export function welcomeEmail(site, m) {
+  const s = { ...WELCOME_DEFAULTS, ...(site.signup || {}) };
+  const photo = s.photo || { photo: site.home.hero.photo, alt: site.home.hero.alt };
+  const text = fill(s.confirmBody, m);
+  return {
+    subject: fill(s.confirmSubject, m),
+    text,
+    html: layout({
+      preheader: 'Thanks for joining. Here is how the club works.',
+      photo: s.showPhoto ? photoSrc(photo.photo) : null, photoAlt: photo.alt,
+      title: fill(s.welcomeTitle, m),
+      body: paragraphs(text)
+        + (s.showMeetingTimes ? detailsBox(site.common.meetingTimesTitle || 'When the club meets', meetingRows(site)) : '')
+        + (s.buttonLabel ? `<div style="height:10px;line-height:10px">&nbsp;</div>${button(fill(s.buttonLabel, m), link(s.buttonLink))}` : ''),
+      footer: esc(fill(s.footer, m)),
+      tagline: site.emails?.tagline,
+    }),
+  };
+}
+
+export function clubNote(site, m) {
+  const first = m.name.split(/\s+/)[0];
+  const rows = [['Name', m.name], ['Email', m.email], ['A book they loved', m.book], ['Message', m.message]];
+  return {
+    subject: `New sign-up: ${m.name}`,
+    text: `${m.name} just asked to join the club on the website.\n\n${rows.filter(r => r[1]).map(([k, v]) => `${k}: ${v}`).join('\n')}\n\nReply to this email to write back to them. Everyone who has signed up is under Members in the admin.`,
+    html: layout({
+      preheader: `${m.name} wants to join the club.`,
+      title: `${first} wants to join`,
+      body: `<p style="margin:0 0 6px">${esc(m.name)} just filled in the Join form on the website.</p>${detailsBox('', rows)}
+<p style="margin:18px 0 6px">Reply to this email to write straight back to ${esc(first)}.</p>
+${button(`Write to ${first}`, `mailto:${m.email}`)}
+<p style="margin:18px 0 0;font-size:14px;color:${C.muted}">Everyone who has signed up is under <a href="https://admin.lagoslibraryclub.com/" style="color:${C.clay}">Members in the admin</a>.</p>`,
+      footer: 'A note from the Join form on your website.',
+      tagline: site.emails?.tagline,
+    }),
+  };
+}
+
+const htmlToText = html => String(html).replace(/<a [^>]*href="([^"]+)"[^>]*>(.*?)<\/a>/g, '$2 ($1)').replace(/<li[^>]*>/g, '- ')
+  .replace(/<\/(p|h1|h2|h3|blockquote|li|ul|ol)>/g, '\n\n').replace(/<br>/g, '\n').replace(/<[^>]+>/g, '')
+  .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
+  .replace(/\n{3,}/g, '\n\n').trim();
+
+// n: {subject, title?, photo?: {photo, alt}, html}; html comes from the admin's editor (already cleaned)
+export function newsletter(site, n, m, unsub) {
+  const first = m.name.split(/\s+/)[0];
+  const body = styleHtml(n.html).replace(/\{firstName\}/g, esc(first)).replace(/\{name\}/g, esc(m.name));
+  const subject = String(n.subject).replace(/\{firstName\}/g, first);
+  const title = n.title ? String(n.title).replace(/\{firstName\}/g, first) : '';
+  return {
+    subject,
+    text: `${title ? title + '\n\n' : ''}${htmlToText(body)}\n\n--\nYou get this because you joined the Lagos Library Club. To stop getting these emails: ${unsub}`,
+    html: layout({ preheader: subject, title, photo: n.photo?.photo ? photoSrc(n.photo.photo) : null, photoAlt: n.photo?.alt, body,
+      footer: `You get this because you joined the Lagos Library Club. <a href="${esc(unsub)}" style="color:${C.muted}">Stop getting these emails</a>.`,
+      tagline: site.emails?.tagline }),
+  };
+}

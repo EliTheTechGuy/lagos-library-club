@@ -13,7 +13,7 @@ import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { HttpError } from './_lib.js';
-import { layout, paragraphs, styleHtml, button, detailsBox, heroPhoto, meetingRows, esc as escHtml, SITE } from './_email.js';
+import { welcomeEmail, clubNote, newsletter } from '../tools/email.mjs';
 
 const env = k => process.env[k] || '';
 const require = createRequire(import.meta.url);
@@ -121,7 +121,6 @@ export async function unsubscribe(id, value = true) {
 }
 
 // ---------------------------------------------------------------- email (Resend)
-const fill = (t, m) => String(t || '').replace(/\{(name|firstName|email|book)\}/g, (_, k) => k === 'firstName' ? m.name.split(/\s+/)[0] : m[k] || '');
 
 export async function sendEmail({ to, subject, text, html, replyTo }) {
   if (!emailReady()) return { skipped: true };
@@ -136,53 +135,18 @@ export async function sendEmail({ to, subject, text, html, replyTo }) {
 }
 
 export function signupEmails(site, m) {
-  const s = site.signup || {};
-  const club = site.club.contactEmail;
-  const first = m.name.split(/\s+/)[0];
-  const welcomeText = fill(s.confirmBody || 'Hi {firstName},\n\nThanks for asking to join. We will write within two days with the book and the venue.', m);
-  const rows = [['Name', m.name], ['Email', m.email], ['A book they loved', m.book], ['Message', m.message]];
   return {
-    toClub: { to: club, replyTo: m.email, subject: `New sign-up: ${m.name}`,
-      text: `${m.name} just asked to join the club on the website.\n\n${rows.filter(r => r[1]).map(([k, v]) => `${k}: ${v}`).join('\n')}\n\nReply to this email to write back to them. Everyone who has signed up is under Members in the admin.`,
-      html: layout({
-        preheader: `${m.name} wants to join the club.`,
-        title: `${first} wants to join`,
-        body: `<p style="margin:0 0 6px">${escHtml(m.name)} just filled in the Join form on the website.</p>${detailsBox('', rows)}
-<p style="margin:18px 0 6px">Reply to this email to write straight back to ${escHtml(first)}.</p>
-${button(`Write to ${first}`, `mailto:${m.email}`)}
-<p style="margin:18px 0 0;font-size:14px;color:#646e65">Everyone who has signed up is under <a href="https://admin.lagoslibraryclub.com/" style="color:#bc5225">Members in the admin</a>.</p>`,
-        footer: 'A note from the Join form on your website.',
-      }) },
-    toMember: { to: m.email, replyTo: club, subject: fill(s.confirmSubject || 'Welcome to the Lagos Library Club', m),
-      text: welcomeText,
-      html: layout({
-        preheader: 'Thanks for joining. Here is how the club works.',
-        photo: heroPhoto(site), photoAlt: site.home.hero.alt,
-        title: 'Welcome to the club',
-        body: `${paragraphs(welcomeText)}${detailsBox(site.common.meetingTimesTitle || 'When the club meets', meetingRows(site))}
-<div style="height:10px;line-height:10px">&nbsp;</div>${button('See upcoming events', `${SITE}/events.html`)}`,
-        footer: `You’re getting this because you asked to join on lagoslibraryclub.com. Questions? Just reply.`,
-      }) },
+    toClub: { to: site.club.contactEmail, replyTo: m.email, ...clubNote(site, m) },
+    toMember: { to: m.email, replyTo: site.club.contactEmail, ...welcomeEmail(site, m) },
   };
 }
 
 // ---------------------------------------------------------------- newsletters
 // links like "events.html" in the editor become full addresses, since an email has no page to be relative to
-const htmlToText = html => String(html).replace(/<a [^>]*href="([^"]+)"[^>]*>(.*?)<\/a>/g, '$2 ($1)').replace(/<li>/g, '- ')
-  .replace(/<\/(p|h2|h3|blockquote|li|ul|ol)>/g, '\n\n').replace(/<br>/g, '\n').replace(/<[^>]+>/g, '')
-  .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
-  .replace(/\n{3,}/g, '\n\n').trim();
-
-export function newsletterEmail({ subject, html }, m, base, replyTo) {
+export function newsletterEmail(site, n, m, base, replyTo) {
   const unsub = `${base}/api/unsubscribe?id=${encodeURIComponent(m.id)}`;
-  const first = m.name.split(/\s+/)[0];
-  const body = styleHtml(html).replace(/\{firstName\}/g, escHtml(first)).replace(/\{name\}/g, escHtml(m.name));
-  const subj = String(subject).replace(/\{firstName\}/g, first);
   return {
-    from: env('RESEND_FROM'), to: [m.email], subject: subj,
-    html: layout({ preheader: subj, body,
-      footer: `You get this because you joined the Lagos Library Club. <a href="${escHtml(unsub)}" style="color:#646e65">Stop getting these emails</a>.` }),
-    text: `${htmlToText(body)}\n\n--\nYou get this because you joined the Lagos Library Club. To stop getting these emails: ${unsub}`,
+    from: env('RESEND_FROM'), to: [m.email], ...newsletter(site, n, m, unsub),
     ...(replyTo ? { reply_to: replyTo } : {}),
     headers: { 'List-Unsubscribe': `<${unsub}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
   };
