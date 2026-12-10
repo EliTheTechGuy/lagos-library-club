@@ -1,44 +1,44 @@
 [
   {
     "kind": "meeting",
-    "title": "Monthly meeting: My Sister, the Serial Killer",
-    "line": "Oyinkan Braithwaite’s Lagos thriller. Venue sent a week before.",
-    "date": "2026-12-26",
-    "time": "15:00"
-  },
-  {
-    "kind": "swap",
-    "title": "Book swap",
-    "line": "Bring two books you have finished, take two home.",
-    "date": "2027-01-09",
+    "title": "Chapter 20",
+    "line": "901 G St NW, Washington, DC 20001",
+    "date": "2027-01-23",
     "time": "11:00"
   },
   {
-    "kind": "circle",
-    "title": "Reading circle: short stories",
-    "line": "One short story read aloud and talked through in an evening.",
-    "date": "2027-01-13",
-    "time": "18:30"
+    "kind": "meeting",
+    "title": "Chapter 21",
+    "line": "901 G St NW, Washington, DC 20001",
+    "date": "2027-02-20",
+    "time": "11:00"
   },
   {
     "kind": "meeting",
-    "title": "Monthly meeting: Stay With Me",
-    "line": "Ayọ̀bámi Adébáyọ̀’s novel of a marriage in Ilesa and Lagos.",
-    "date": "2027-01-30",
-    "time": "15:00"
-  },
-  {
-    "kind": "author",
-    "title": "Author evening",
-    "line": "A Nigerian writer in conversation, with questions from members.",
-    "date": "2027-02-19",
-    "time": "18:30"
+    "title": "Chapter 22",
+    "line": "901 G St NW, Washington, DC 20001",
+    "date": "2027-03-20",
+    "time": "11:00"
   },
   {
     "kind": "meeting",
-    "title": "Monthly meeting: The Fishermen",
-    "line": "Chigozie Obioma’s story of four brothers in Akure.",
-    "date": "2027-02-27",
-    "time": "15:00"
+    "title": "Chapter 23",
+    "line": "901 G St NW, Washington, DC 20001",
+    "date": "2027-04-17",
+    "time": "11:00"
+  },
+  {
+    "kind": "meeting",
+    "title": "Chapter 24",
+    "line": "901 G St NW, Washington, DC 20001",
+    "date": "2027-05-15",
+    "time": "11:00"
+  },
+  {
+    "kind": "meeting",
+    "title": "Chapter 25",
+    "line": "901 G St NW, Washington, DC 20001",
+    "date": "2027-06-26",
+    "time": "11:00"
   }
 ]
