@@ -40,5 +40,26 @@
     "line": "901 G St NW, Washington, DC 20001",
     "date": "2027-06-26",
     "time": "11:00"
+  },
+  {
+    "kind": "meeting",
+    "title": "Chapter 26",
+    "line": "901 G St NW, Washington, DC 20001",
+    "date": "2027-07-24",
+    "time": "11:00"
+  },
+  {
+    "kind": "meeting",
+    "title": "Chapter 27",
+    "line": "901 G St NW, Washington, DC 20001",
+    "date": "2027-08-21",
+    "time": "11:00"
+  },
+  {
+    "kind": "meeting",
+    "title": "Chapter 28",
+    "line": "901 G St NW, Washington, DC 20001",
+    "date": "2027-09-18",
+    "time": "11:00"
   }
 ]
