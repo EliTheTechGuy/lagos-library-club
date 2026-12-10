@@ -432,7 +432,8 @@ const contact = page({
       </div>
       <div class="grid grid--top">
         <div class="join-form span-6">
-          <form class="form" action="mailto:${esc(C.contactEmail)}" method="post" enctype="text/plain" data-endpoint="" data-sent="${esc(K.formSent)}" novalidate>
+          <form class="form" action="mailto:${esc(C.contactEmail)}" method="post" enctype="text/plain" data-endpoint="/api/join" data-sent="${esc(K.formSent)}" data-failed="Not sent: the connection failed. Your words are still here. Try again, or write to ${esc(C.contactEmail)}." novalidate>
+            <div style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden" aria-hidden="true"><label for="f-website">Leave this empty</label><input id="f-website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
             <div class="field"><label for="f-name">${esc(K.formName)}</label>
               <input id="f-name" name="name" type="text" autocomplete="name" required aria-describedby="f-name-err">
               <p class="field__error" id="f-name-err" hidden>Write the name we should greet you by.</p></div>

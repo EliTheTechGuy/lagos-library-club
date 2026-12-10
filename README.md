@@ -40,6 +40,51 @@ Sign-in is one shared password. On `lagoslibraryclub.com`, `/admin` redirects to
 
 To change the password, edit `ADMIN_PASSWORD` in Vercel and redeploy.
 
+### Members and sign-up emails
+
+The Join form on the Contact page posts to `/api/join`. Each sign-up is kept in private storage (never in this
+public repo) and listed under **Members** in the admin, where it can be removed, downloaded as a spreadsheet or
+copied as a list of email addresses. Each sign-up also sends two emails through Resend: a note to the club email
+(Club details & footer, replies go to the new member) and a welcome email to the new member (text editable on the
+Members page, replies go to the club email). The same address signing up twice gets no second round of emails.
+
+**Storage: pick one.**
+
+- **Supabase** (recommended). Vercel → the project → Storage (or Integrations) → Supabase → create a free
+  database and connect it to this project. That sets `SUPABASE_URL` and the secret key for you. Then in Supabase →
+  SQL editor run:
+
+  ```sql
+  create table public.members (
+    id uuid primary key default gen_random_uuid(),
+    created_at timestamptz not null default now(),
+    name text not null,
+    email text not null,
+    book text,
+    message text
+  );
+  create index members_email on public.members (lower(email));
+  alter table public.members enable row level security; -- no policies: only the server's secret key can read it
+  ```
+
+- **Upstash Redis**. Vercel → Storage → Upstash Redis (free) → connect to this project. It sets
+  `KV_REST_API_URL` and `KV_REST_API_TOKEN` (or `UPSTASH_REDIS_REST_URL` / `_TOKEN`). Nothing else to do.
+
+**Email (Resend).**
+
+1. resend.com → Domains → add `lagoslibraryclub.com`, region of your choice. Add the DNS records it shows (DKIM
+   TXT on `resend._domainkey`, plus MX and SPF TXT on the `send` subdomain) in Squarespace → Domains → DNS.
+   They do not touch the domain's existing SPF or DMARC records. Wait for Resend to say **Verified**.
+2. Resend → API Keys → create a key with **Sending access** for that domain.
+3. Vercel → Settings → Environment Variables (Production):
+   - `RESEND_API_KEY`: the key from step 2
+   - `RESEND_FROM`: e.g. `Lagos Library Club <hello@lagoslibraryclub.com>`
+4. In the admin, set **Club details & footer → Email the join form sends to** to the address that should get the
+   sign-up notes, and publish. Then redeploy once so the new variables take effect.
+
+Without storage the form still emails; without email it still keeps sign-ups; with neither it asks people to
+email instead.
+
 ### Trying the admin on your computer
 
 ```bash
@@ -47,7 +92,8 @@ ADMIN_PASSWORD=pick-one node tools/admin-dev.mjs
 ```
 
 Open http://127.0.0.1:47824/admin/ . This version saves straight into this folder instead of GitHub, so you can
-review the changes with `git diff` before committing them.
+review the changes with `git diff` before committing them. Sign-ups go to `.members.local.json` (ignored by git)
+and emails are printed in the terminal instead of being sent.
 
 ## Colours
 

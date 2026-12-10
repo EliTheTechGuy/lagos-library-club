@@ -12,7 +12,7 @@
       "permanent": false
     },
     {
-      "source": "/admin/:path*",
+      "source": "/admin",
       "has": [
         {
           "type": "host",
@@ -23,7 +23,51 @@
       "permanent": false
     },
     {
-      "source": "/admin/:path*",
+      "source": "/admin/",
+      "has": [
+        {
+          "type": "host",
+          "value": "lagoslibraryclub.com"
+        }
+      ],
+      "destination": "https://admin.lagoslibraryclub.com/",
+      "permanent": false
+    },
+    {
+      "source": "/admin/:path+",
+      "has": [
+        {
+          "type": "host",
+          "value": "lagoslibraryclub.com"
+        }
+      ],
+      "destination": "https://admin.lagoslibraryclub.com/",
+      "permanent": false
+    },
+    {
+      "source": "/admin",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.lagoslibraryclub.com"
+        }
+      ],
+      "destination": "https://admin.lagoslibraryclub.com/",
+      "permanent": false
+    },
+    {
+      "source": "/admin/",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.lagoslibraryclub.com"
+        }
+      ],
+      "destination": "https://admin.lagoslibraryclub.com/",
+      "permanent": false
+    },
+    {
+      "source": "/admin/:path+",
       "has": [
         {
           "type": "host",

@@ -294,11 +294,15 @@ function forms() {
       const wait = setTimeout(() => say(form.dataset.sending || 'Sending'), 300);
       if (button) { button.disabled = true; button.setAttribute('aria-busy', 'true'); }
       try {
-        const res = await fetch(endpoint, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } });
-        if (!res.ok) throw new Error(String(res.status));
+        const res = await fetch(endpoint, { method: 'POST', body: new URLSearchParams(new FormData(form)), headers: { Accept: 'application/json' } });
+        if (!res.ok) {
+          // a 4xx answer from the club's own address says what to fix; anything else is a failed send
+          const said = res.status < 500 && endpoint.startsWith('/') ? (await res.json().catch(() => ({}))).error : '';
+          throw Object.assign(new Error(String(res.status)), { said });
+        }
         clearTimeout(wait); form.reset(); say(form.dataset.sent || 'Sent.');
-      } catch {
-        clearTimeout(wait); say(form.dataset.failed || 'Not sent: the connection failed. Your words are still here; try again.');
+      } catch (err) {
+        clearTimeout(wait); say(err.said || form.dataset.failed || 'Not sent: the connection failed. Your words are still here; try again.');
       } finally {
         if (button) { button.disabled = false; button.removeAttribute('aria-busy'); }
       }

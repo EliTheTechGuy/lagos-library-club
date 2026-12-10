@@ -93,9 +93,10 @@ function renderSignIn(message) {
 // ---------------------------------------------------------------- shell
 const NAV = [
   ['Content', [['events', 'Events', 'var(--leaf)'], ['posts', 'Posts', 'var(--clay)'], ['reading', 'Reading list', 'var(--gold)'], ['photos', 'Photos', 'var(--cyan)']]],
+  ['Club', [['members', 'Members', 'var(--ink)']]],
   ['Page text', [['page:home', 'Home'], ['page:about', 'About'], ['page:events', 'Events page'], ['page:pages', 'Pages (posts) page'], ['page:contact', 'Contact'], ['club', 'Club details & footer']]],
 ];
-const TITLES = { events: 'Events', posts: 'Posts', reading: 'Reading list', photos: 'Photos', club: 'Club details & footer', 'page:home': 'Home page', 'page:about': 'About page', 'page:events': 'Events page', 'page:pages': 'Pages (posts) page', 'page:contact': 'Contact page' };
+const TITLES = { members: 'Members', events: 'Events', posts: 'Posts', reading: 'Reading list', photos: 'Photos', club: 'Club details & footer', 'page:home': 'Home page', 'page:about': 'About page', 'page:events': 'Events page', 'page:pages': 'Pages (posts) page', 'page:contact': 'Contact page' };
 
 const fresh = new WeakSet(); // events and posts added in this visit, dropped again if left empty
 function go(view, edit = null) {
@@ -137,6 +138,7 @@ function view() {
   if (state.view === 'reading') return readingView();
   if (state.view === 'photos') return photosView();
   if (state.view === 'club') return form(CLUB_SCHEMA);
+  if (state.view === 'members') return membersView();
   if (state.view.startsWith('page:')) return form(PAGE_SCHEMA[state.view.slice(5)]);
   return h('p', {}, 'Not found');
 }
@@ -294,6 +296,52 @@ const CLUB_SCHEMA = [
     ['text', 'common.joinButton', 'Main button (“Join the club”)'],
     ['text', 'common.footerTitle', 'Footer band heading'], ['text', 'common.footerLead', 'Footer band text']] },
 ];
+
+// ---------------------------------------------------------------- members (sign-ups from the Join form)
+// Kept in private storage, not in the site's content: changes here happen at once, with no Publish.
+const SIGNUP_SCHEMA = [
+  { title: 'Email new members get', hint: 'Sent straight after someone fills in the Join form. Replies come to the club email under Club details & footer. Press Publish changes to save a new version.', fields: [
+    ['text', 'signup.confirmSubject', 'Subject'],
+    ['long', 'signup.confirmBody', 'Message', { multiline: 10, help: '{firstName} becomes their first name, {name} their full name, {book} the book they wrote down.' }]] },
+];
+const csvCell = v => /[",\n]/.test(v = String(v ?? '')) ? `"${v.replace(/"/g, '""')}"` : v;
+function membersView() {
+  const box = h('div', {}, h('p', { class: 'hint' }, 'Loading the members list…'));
+  const fmt = d => (d ? new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+  const draw = ({ setup, members }) => {
+    const warn = [];
+    if (!setup.storage) warn.push('The members list is not connected to storage yet, so sign-ups are not being kept. Elisha can set this up (see “Members” in the README).');
+    if (!setup.email) warn.push('Sign-up emails are not switched on yet, so nobody is emailed when someone joins.');
+    const download = () => {
+      const rows = [['Name', 'Email', 'A book they loved', 'Message', 'Signed up'], ...members.map(m => [m.name, m.email, m.book, m.message, m.created])];
+      const a = h('a', { href: URL.createObjectURL(new Blob(['﻿' + rows.map(r => r.map(csvCell).join(',')).join('\r\n')], { type: 'text/csv' })), download: `lagos-library-club-members-${today()}.csv` });
+      document.body.append(a); a.click(); a.remove();
+    };
+    const copy = async () => { await navigator.clipboard.writeText(members.map(m => m.email).join(', ')); toast(`Copied ${members.length} email address${members.length === 1 ? '' : 'es'}.`); };
+    const remove = async m => {
+      if (!(await ask(`Remove ${m.name}?`, 'They are taken off the members list straight away. This cannot be undone.', 'Remove', true))) return;
+      try { await api(`/api/members?id=${encodeURIComponent(m.id)}`, { method: 'DELETE' }); members.splice(members.indexOf(m), 1); draw({ setup, members }); toast(`${m.name} was removed.`); }
+      catch (x) { toast(x.message, true); }
+    };
+    box.replaceChildren(
+      warn.map(w => h('p', { class: 'notice' }, w)),
+      h('p', { class: 'hint' }, `Everyone who filled in the Join form, newest first. Changes here happen straight away. You don’t need to press Publish.`),
+      h('div', { class: 'toolbar-row' },
+        h('b', {}, `${members.length} member${members.length === 1 ? '' : 's'}`),
+        members.length ? h('button', { class: 'btn', type: 'button', onclick: download }, 'Download as spreadsheet') : null,
+        members.length ? h('button', { class: 'btn', type: 'button', onclick: copy }, 'Copy all email addresses') : null),
+      members.length ? h('div', { class: 'list' }, members.map(m => h('div', { class: 'item item--member' },
+        h('div', { class: 'item__when' }, h('span', {}, fmt(m.created))),
+        h('div', {},
+          h('div', { class: 'item__title' }, m.name, ' · ', h('a', { href: `mailto:${m.email}` }, m.email)),
+          m.book && h('div', { class: 'item__meta' }, 'A book they loved: ', m.book),
+          m.message && h('div', { class: 'item__meta', style: 'white-space: pre-line; margin-top: 4px' }, m.message)),
+        iconBtn('del', `Remove ${m.name}`, () => remove(m)))))
+        : h('div', { class: 'empty' }, 'No sign-ups yet. When someone fills in the Join form on the Contact page, they show up here.'));
+  };
+  api('/api/members').then(draw).catch(x => { if (x.message !== 'signed out') box.replaceChildren(h('p', { class: 'notice' }, x.message)); });
+  return [box, h('div', { style: 'margin-top: 28px' }, form(SIGNUP_SCHEMA))];
+}
 
 // ---------------------------------------------------------------- events
 function eventsList() {
@@ -602,7 +650,7 @@ function describeChanges() {
   n(before.events, now.events, 'event');
   n(before.posts, now.posts, 'post');
   n(before.photos, now.photos, 'photo');
-  for (const k of Object.keys(now.site)) diff(before.site[k], now.site[k], { common: 'update buttons and footer', club: 'update club details', readingList: 'update the reading list' }[k] || `update the ${k} page text`);
+  for (const k of Object.keys(now.site)) diff(before.site[k], now.site[k], { common: 'update buttons and footer', club: 'update club details', signup: 'update the sign-up email', readingList: 'update the reading list' }[k] || `update the ${k} page text`);
   const s = out.join(', ') || 'Update the site';
   return s[0].toUpperCase() + s.slice(1);
 }
