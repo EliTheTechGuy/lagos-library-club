@@ -156,3 +156,9 @@ input:focus, select:focus, textarea:focus, .rte__area:focus { outline: 2px solid
 }
 .preview__bar select { color: var(--ink); max-width: 320px; }
 .fields--2 { align-items: start; }
+
+/* members */
+.notice { background: #fff4d6; border: 1px solid #f0d68a; color: #5c4500; border-radius: 8px; padding: 12px 14px; margin-bottom: 14px; }
+.item--member { cursor: default; }
+.item--member .item__when span { text-transform: none; letter-spacing: 0; font-size: 13px; }
+.item--member a { color: inherit; }

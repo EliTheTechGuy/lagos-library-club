@@ -267,5 +267,9 @@
     ],
     "footerTitle": "See you at the next meeting",
     "footerLead": "Monthly meetings on the last Saturday, reading circles on the second Wednesday."
+  },
+  "signup": {
+    "confirmSubject": "Welcome to the Lagos Library Club, {firstName}",
+    "confirmBody": "Hi {firstName},\n\nThanks for asking to join the Lagos Library Club. We read one book a month and meet to talk about it, and new readers are always welcome.\n\nWe will write within two days with this month's book and the venue for the next meeting. If you have a question before then, just reply to this email.\n\nSee you soon,\nThe Lagos Library Club"
   }
 }
