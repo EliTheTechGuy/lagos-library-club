@@ -1,0 +1,11 @@
+{
+  "name": "lagos-library-club",
+  "private": true,
+  "type": "module",
+  "description": "Lagos Library Club website and its admin site. No dependencies.",
+  "scripts": {
+    "pages": "node tools/build.mjs",
+    "admin": "node tools/admin-dev.mjs"
+  },
+  "engines": { "node": ">=20" }
+}
