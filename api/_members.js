@@ -60,7 +60,7 @@ async function redis(...cmd) {
 const localFile = () => join(env('LOCAL_REPO'), '.members.local.json');
 const readLocal = async () => JSON.parse(await readFile(localFile(), 'utf8').catch(() => '[]'));
 
-const fromRow = r => ({ id: String(r.id), created: r.created_at || r.created, name: r.name, email: r.email, book: r.book || '', message: r.message || '' });
+const fromRow = r => ({ id: String(r.id), created: r.created_at || r.created, name: r.name, email: r.email, book: r.book || '', message: r.message || '', unsubscribed: Boolean(r.unsubscribed) });
 
 export async function listMembers() {
   const s = storeName();
@@ -100,6 +100,25 @@ export async function removeMember(id) {
   return { ok: true };
 }
 
+// Marks someone as not wanting newsletters (from the link in each newsletter). Returns false for an unknown id.
+export async function unsubscribe(id, value = true) {
+  if (!/^[A-Za-z0-9-]{8,64}$/.test(String(id || ''))) return false;
+  const s = storeName();
+  if (s === 'supabase') return (await supaFetch(`members?id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ unsubscribed: value }) })).length > 0;
+  if (s === 'upstash') {
+    const v = await redis('HGET', 'members', id);
+    if (!v) return false;
+    await redis('HSET', 'members', id, JSON.stringify({ ...JSON.parse(v), unsubscribed: value }));
+    return true;
+  }
+  if (s === 'local') {
+    const all = await readLocal(); const m = all.find(x => x.id === id);
+    if (!m) return false;
+    m.unsubscribed = value; await writeFile(localFile(), JSON.stringify(all, null, 2)); return true;
+  }
+  return false;
+}
+
 // ---------------------------------------------------------------- email (Resend)
 const escHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const textToHtml = t => `<div style="font-family: Georgia, serif; font-size: 16px; line-height: 1.6; color: #1d2a24">${
@@ -128,4 +147,49 @@ export function signupEmails(site, m) {
     toMember: { to: m.email, replyTo: club, subject: fill(s.confirmSubject || 'Welcome to the Lagos Library Club', m),
       text: fill(s.confirmBody || 'Hi {firstName},\n\nThanks for asking to join. We will write within two days with the book and the venue.', m) },
   };
+}
+
+// ---------------------------------------------------------------- newsletters
+const SITE = 'https://lagoslibraryclub.com';
+// links like "events.html" in the editor become full addresses, since an email has no page to be relative to
+const absolute = html => String(html).replace(/href="(?!https?:|mailto:|#)\/?([^"]*)"/g, (_, p) => `href="${SITE}/${p}"`);
+const htmlToText = html => String(html).replace(/<a [^>]*href="([^"]+)"[^>]*>(.*?)<\/a>/g, '$2 ($1)').replace(/<li>/g, '- ')
+  .replace(/<\/(p|h2|h3|blockquote|li|ul|ol)>/g, '\n\n').replace(/<br>/g, '\n').replace(/<[^>]+>/g, '')
+  .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
+  .replace(/\n{3,}/g, '\n\n').trim();
+
+export function newsletterEmail({ subject, html }, m, base, replyTo) {
+  const unsub = `${base}/api/unsubscribe?id=${encodeURIComponent(m.id)}`;
+  const body = absolute(html).replace(/\{firstName\}/g, escHtml(m.name.split(/\s+/)[0])).replace(/\{name\}/g, escHtml(m.name));
+  const page = `<div style="background:#faf6ec;padding:24px 12px"><div style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:10px;padding:28px 28px 20px;font-family:Georgia,serif;font-size:17px;line-height:1.6;color:#1d2a24">
+<div style="font-size:15px;letter-spacing:.04em;color:#bc5225;margin-bottom:18px">LAGOS LIBRARY CLUB</div>
+${body.replace(/<p>/g, '<p style="margin:0 0 14px">').replace(/<h2>/g, '<h2 style="font-size:24px;font-weight:normal;margin:22px 0 8px">').replace(/<h3>/g, '<h3 style="font-size:19px;margin:18px 0 6px">').replace(/<blockquote>/g, '<blockquote style="margin:16px 0;padding-left:14px;border-left:4px solid #1a936f;font-size:19px">').replace(/<a /g, '<a style="color:#bc5225" ')}
+<hr style="border:none;border-top:1px solid #e6dfcc;margin:24px 0 12px">
+<p style="margin:0;font-size:13px;color:#6b7a72">You get this because you joined the Lagos Library Club at <a href="${SITE}" style="color:#6b7a72">lagoslibraryclub.com</a>. <a href="${unsub}" style="color:#6b7a72">Stop getting these emails</a>.</p>
+</div></div>`;
+  return {
+    from: env('RESEND_FROM'), to: [m.email], subject: String(subject).replace(/\{firstName\}/g, m.name.split(/\s+/)[0]), html: page,
+    text: `${htmlToText(body)}\n\n--\nYou get this because you joined the Lagos Library Club. To stop getting these emails: ${unsub}`,
+    ...(replyTo ? { reply_to: replyTo } : {}),
+    headers: { 'List-Unsubscribe': `<${unsub}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
+  };
+}
+
+// Sends many emails, 100 per request (Resend's batch limit). Returns how many went out.
+export async function sendBatch(emails) {
+  if (!emailReady()) throw new HttpError(500, 'Email is not set up yet (RESEND_API_KEY and RESEND_FROM).');
+  let sent = 0;
+  for (let i = 0; i < emails.length; i += 100) {
+    const chunk = emails.slice(i, i + 100);
+    if (env('LOCAL_REPO') && !env('RESEND_SEND_LOCALLY')) { chunk.forEach(e => console.log(`[newsletter to ${e.to}] ${e.subject}\n${e.text}\n`)); sent += chunk.length; continue; }
+    const r = await fetch('https://api.resend.com/emails/batch', {
+      method: 'POST', headers: { Authorization: `Bearer ${env('RESEND_API_KEY')}`, 'Content-Type': 'application/json' }, body: JSON.stringify(chunk),
+    });
+    if (!r.ok) {
+      const t = (await r.text()).slice(0, 300);
+      throw new HttpError(502, sent ? `${sent} emails went out, then Resend refused the rest (${r.status}: ${t}).` : `Resend refused the emails (${r.status}: ${t}).`);
+    }
+    sent += chunk.length;
+  }
+  return sent;
 }

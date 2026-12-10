@@ -93,10 +93,10 @@ function renderSignIn(message) {
 // ---------------------------------------------------------------- shell
 const NAV = [
   ['Content', [['events', 'Events', 'var(--leaf)'], ['posts', 'Posts', 'var(--clay)'], ['reading', 'Reading list', 'var(--gold)'], ['photos', 'Photos', 'var(--cyan)']]],
-  ['Club', [['members', 'Members', 'var(--ink)']]],
+  ['Club', [['members', 'Members', '#e9e4d6'], ['newsletter', 'Send an email', '#e9e4d6']]],
   ['Page text', [['page:home', 'Home'], ['page:about', 'About'], ['page:events', 'Events page'], ['page:pages', 'Pages (posts) page'], ['page:contact', 'Contact'], ['club', 'Club details & footer']]],
 ];
-const TITLES = { members: 'Members', events: 'Events', posts: 'Posts', reading: 'Reading list', photos: 'Photos', club: 'Club details & footer', 'page:home': 'Home page', 'page:about': 'About page', 'page:events': 'Events page', 'page:pages': 'Pages (posts) page', 'page:contact': 'Contact page' };
+const TITLES = { members: 'Members', newsletter: 'Send an email to members', events: 'Events', posts: 'Posts', reading: 'Reading list', photos: 'Photos', club: 'Club details & footer', 'page:home': 'Home page', 'page:about': 'About page', 'page:events': 'Events page', 'page:pages': 'Pages (posts) page', 'page:contact': 'Contact page' };
 
 const fresh = new WeakSet(); // events and posts added in this visit, dropped again if left empty
 function go(view, edit = null) {
@@ -139,6 +139,7 @@ function view() {
   if (state.view === 'photos') return photosView();
   if (state.view === 'club') return form(CLUB_SCHEMA);
   if (state.view === 'members') return membersView();
+  if (state.view === 'newsletter') return newsletterView();
   if (state.view.startsWith('page:')) return form(PAGE_SCHEMA[state.view.slice(5)]);
   return h('p', {}, 'Not found');
 }
@@ -323,6 +324,10 @@ function membersView() {
       try { await api(`/api/members?id=${encodeURIComponent(m.id)}`, { method: 'DELETE' }); members.splice(members.indexOf(m), 1); draw({ setup, members }); toast(`${m.name} was removed.`); }
       catch (x) { toast(x.message, true); }
     };
+    const toggle = async m => {
+      try { await api(`/api/members?id=${encodeURIComponent(m.id)}&newsletter=${m.unsubscribed ? 'on' : 'off'}`, { method: 'PATCH' }); m.unsubscribed = !m.unsubscribed; draw({ setup, members }); }
+      catch (x) { toast(x.message, true); }
+    };
     box.replaceChildren(
       warn.map(w => h('p', { class: 'notice' }, w)),
       h('p', { class: 'hint' }, `Everyone who filled in the Join form, newest first. Changes here happen straight away. You don’t need to press Publish.`),
@@ -333,14 +338,65 @@ function membersView() {
       members.length ? h('div', { class: 'list' }, members.map(m => h('div', { class: 'item item--member' },
         h('div', { class: 'item__when' }, h('span', {}, fmt(m.created))),
         h('div', {},
-          h('div', { class: 'item__title' }, m.name, ' · ', h('a', { href: `mailto:${m.email}` }, m.email)),
+          h('div', { class: 'item__title' }, m.name, ' · ', h('a', { href: `mailto:${m.email}` }, m.email),
+            m.unsubscribed ? [' ', h('span', { class: 'tag tag--draft' }, 'No newsletters')] : null),
           m.book && h('div', { class: 'item__meta' }, 'A book they loved: ', m.book),
           m.message && h('div', { class: 'item__meta', style: 'white-space: pre-line; margin-top: 4px' }, m.message)),
-        iconBtn('del', `Remove ${m.name}`, () => remove(m)))))
+        h('div', { class: 'row__tools' },
+          h('button', { class: 'btn btn--small', type: 'button', title: m.unsubscribed ? 'Send them newsletters again' : 'Stop sending them newsletters', onclick: () => toggle(m) }, m.unsubscribed ? 'Resume emails' : 'Stop emails'),
+          iconBtn('del', `Remove ${m.name}`, () => remove(m))))))
         : h('div', { class: 'empty' }, 'No sign-ups yet. When someone fills in the Join form on the Contact page, they show up here.'));
   };
   api('/api/members').then(draw).catch(x => { if (x.message !== 'signed out') box.replaceChildren(h('p', { class: 'notice' }, x.message)); });
   return [box, h('div', { style: 'margin-top: 28px' }, form(SIGNUP_SCHEMA))];
+}
+
+// ---------------------------------------------------------------- newsletter (an email to every member)
+// The draft is kept in this browser until it is sent, so closing the tab loses nothing.
+const DRAFT_KEY = 'llc-newsletter-draft';
+function newsletterView() {
+  const draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || '{"subject":"","html":""}');
+  const save = () => localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+  const subject = h('input', { id: 'nl-subject', type: 'text', placeholder: 'December: our book and the next meeting', value: draft.subject, oninput: e => { draft.subject = e.target.value; save(); } });
+  const who = h('p', { class: 'hint' }, 'Checking who will get it…');
+  let count = 0;
+  const sendBtn = h('button', { class: 'btn btn--primary', type: 'button', disabled: true, onclick: () => send(false) }, 'Send to members');
+  const testBtn = h('button', { class: 'btn', type: 'button', onclick: () => send(true) }, 'Send me a test');
+  api('/api/members').then(({ setup, members }) => {
+    count = members.filter(m => !m.unsubscribed).length;
+    const off = members.length - count;
+    if (!setup.email) { who.className = 'notice'; who.textContent = 'Email is not switched on yet, so nothing can be sent. Elisha can set this up (see the README).'; return; }
+    who.textContent = `It goes to ${count} member${count === 1 ? '' : 's'}${off ? ` (${off} asked not to get emails)` : ''}, each as their own email with a link to stop getting them.`;
+    sendBtn.textContent = `Send to ${count} member${count === 1 ? '' : 's'}`;
+    sendBtn.disabled = !count;
+  }).catch(x => { if (x.message !== 'signed out') { who.className = 'notice'; who.textContent = x.message; } });
+  async function send(test) {
+    draft.html = cleanBody(draft.html); save();
+    if (!draft.subject.trim()) return toast('Write a subject first.', true);
+    if (!draft.html) return toast('Write the email first.', true);
+    if (!test && !(await ask(`Send this to ${count} member${count === 1 ? '' : 's'}?`, `“${draft.subject.trim()}” goes out straight away and can’t be taken back. Sending yourself a test first is a good idea.`, 'Send now'))) return;
+    const btn = test ? testBtn : sendBtn; const label = btn.textContent;
+    btn.disabled = true; btn.textContent = 'Sending…';
+    try {
+      const r = await api('/api/newsletter', { method: 'POST', body: { subject: draft.subject, html: draft.html, test } });
+      if (test) toast(`Test sent to ${r.to}. Check that inbox.`);
+      else {
+        toast(`Sent to ${r.sent} member${r.sent === 1 ? '' : 's'}.`);
+        localStorage.removeItem(DRAFT_KEY); render(); return;
+      }
+    } catch (x) { if (x.message !== 'signed out') toast(x.message, true); }
+    btn.disabled = false; btn.textContent = label;
+  }
+  return [
+    h('p', { class: 'hint' }, 'Write an email to everyone on the members list: the month’s book, the next meeting, news. Nothing here needs Publish.'),
+    h('section', { class: 'card' }, h('div', { class: 'fields' },
+      h('div', { class: 'field' }, h('label', { for: 'nl-subject' }, 'Subject'), subject),
+      h('div', { class: 'field' }, h('span', { class: 'label' }, 'Message'),
+        richText(null, { get: () => draft.html, set: v => { draft.html = v; save(); } }, 'Email text'),
+        h('small', {}, '{firstName} becomes each member’s first name, as in “Hi {firstName},”. Your draft is kept on this computer until you send it.')))),
+    who,
+    h('div', { class: 'toolbar-row' }, testBtn, sendBtn),
+  ];
 }
 
 // ---------------------------------------------------------------- events
@@ -456,12 +512,13 @@ function postEditor(i) {
       } }, 'Delete post')),
   ];
 }
-function richText(path) {
-  const area = h('div', { class: 'rte__area', contenteditable: 'true', role: 'textbox', 'aria-multiline': 'true', 'aria-label': 'Post text', html: get(path) });
+// store: {get, set} to keep the text somewhere other than the site content (the newsletter draft)
+function richText(path, store = { get: () => get(path), set: v => set(path, v) }, label = 'Post text') {
+  const area = h('div', { class: 'rte__area', contenteditable: 'true', role: 'textbox', 'aria-multiline': 'true', 'aria-label': label, html: store.get() });
   document.execCommand('defaultParagraphSeparator', false, 'p');
-  const sync = () => set(path, area.innerHTML);
+  const sync = () => store.set(area.innerHTML);
   area.addEventListener('input', sync);
-  area.addEventListener('blur', () => { const c = cleanBody(area.innerHTML); set(path, c); });
+  area.addEventListener('blur', () => store.set(cleanBody(area.innerHTML)));
   area.addEventListener('paste', e => {
     e.preventDefault();
     const html = e.clipboardData.getData('text/html');

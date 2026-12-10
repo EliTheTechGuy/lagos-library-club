@@ -61,7 +61,8 @@ Members page, replies go to the club email). The same address signing up twice g
     name text not null,
     email text not null,
     book text,
-    message text
+    message text,
+    unsubscribed boolean not null default false
   );
   create index members_email on public.members (lower(email));
   alter table public.members enable row level security; -- no policies: only the server's secret key can read it
@@ -81,6 +82,12 @@ Members page, replies go to the club email). The same address signing up twice g
    - `RESEND_FROM`: e.g. `Lagos Library Club <hello@lagoslibraryclub.com>`
 4. In the admin, set **Club details & footer → Email the join form sends to** to the address that should get the
    sign-up notes, and publish. Then redeploy once so the new variables take effect.
+
+**Emails to members.** Under **Send an email** in the admin, the editor writes an email (subject, text with
+headings, links and lists, `{firstName}` for each person's first name), sends a test to the club email, then sends
+it to every member. Each member gets their own copy with a "Stop getting these emails" link (`/api/unsubscribe`)
+and a one-click unsubscribe header. The Members page shows who has stopped emails and can turn them back on.
+Mind Resend's plan limits: the free plan allows about 100 emails a day and 3,000 a month.
 
 Without storage the form still emails; without email it still keeps sign-ups; with neither it asks people to
 email instead.
