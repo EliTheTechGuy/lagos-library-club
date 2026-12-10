@@ -66,6 +66,7 @@ Members page, replies go to the club email). The same address signing up twice g
   );
   create index members_email on public.members (lower(email));
   alter table public.members enable row level security; -- no policies: only the server's secret key can read it
+  grant select, insert, update, delete on public.members to service_role; -- needed when automatic API grants are off
   ```
 
 - **Upstash Redis**. Vercel → Storage → Upstash Redis (free) → connect to this project. It sets

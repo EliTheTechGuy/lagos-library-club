@@ -36,15 +36,13 @@ export default async function join(req, res) {
       } catch (e) { console.error('join: storage', e); }
     }
     // the same address twice gets no second round of emails (stops the form being used to send mail to strangers)
-    let mailed = false;
-    if (!again) {
-      const site = await siteSettings();
-      const mail = signupEmails(site, m);
-      const out = await Promise.allSettled([sendEmail(mail.toClub), sendEmail(mail.toMember)]);
-      out.forEach(o => o.status === 'rejected' && console.error('join: email', o.reason));
-      mailed = out[0].status === 'fulfilled' && !out[0].value?.skipped;
-    }
-    if (!kept && !mailed && !again) return send(res, 502, { error: 'Not sent: something went wrong on our side. Please try again, or email us.' });
+    if (again) return send(res, 200, { ok: true });
+    const mail = signupEmails(await siteSettings(), m);
+    let clubOk = false;
+    try { clubOk = !(await sendEmail(mail.toClub)).skipped; } catch (e) { console.error('join: email to club', e); }
+    // nothing kept and nobody told: say so, and send no welcome, so a retry doesn't welcome them twice
+    if (!kept && !clubOk) return send(res, 502, { error: 'Not sent: something went wrong on our side. Please try again, or email us.' });
+    try { await sendEmail(mail.toMember); } catch (e) { console.error('join: welcome email', e); }
     return send(res, 200, { ok: true });
   } catch (e) {
     console.error('join', e);
