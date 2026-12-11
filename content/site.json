@@ -184,23 +184,23 @@
     "upcomingTitle": "Upcoming events",
     "intro": "The next three months. Members get the venue a week before.",
     "joinLink": "Ask to join",
-    "kindsTitle": "Four kinds of club evening",
+    "kindsTitle": "Kinds of club events we host",
     "kindsIntro": "Each colour on the list above marks one of them.",
     "kinds": {
       "meeting": {
-        "name": "Monthly meeting",
-        "text": "The month’s book, two hours of talk and tea on the last Saturday."
+        "name": "Chapters",
+        "text": "Our monthly discussion on the book of the month. Usually two hours on Saturday."
       },
       "circle": {
-        "name": "Reading circle",
-        "text": "A short story or a poem read aloud together on a weekday evening."
-      },
-      "swap": {
-        "name": "Book swap",
+        "name": "Book Swap",
         "text": "Bring what you have finished and leave with something new."
       },
+      "swap": {
+        "name": "Read and Real",
+        "text": "Watching a book adaptation "
+      },
       "author": {
-        "name": "Author evening",
+        "name": "Booksgiving",
         "text": "A writer talks about their work and answers members’ questions."
       }
     }
