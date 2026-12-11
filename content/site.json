@@ -8,12 +8,8 @@
   "club": {
     "meetingTimes": [
       {
-        "label": "Meeting",
-        "value": "Last Saturday, 3 pm"
-      },
-      {
-        "label": "Circle",
-        "value": "2nd Wednesday, 6:30 pm"
+        "label": "Book Discussions",
+        "value": "Last Saturday, 11 am est"
       }
     ],
     "where": "Meetings across Lagos",
