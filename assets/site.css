@@ -170,6 +170,7 @@ html:not(.js) .ticker__pause { display: none; }
 .event > div { min-width: 0; overflow-wrap: anywhere; }
 .event h3 { font: 600 clamp(24px, 2.6vw, 32px)/1.1 var(--sign); text-transform: uppercase; letter-spacing: .02em; margin-bottom: 6px; }
 .stamp { display: grid; justify-items: center; align-content: center; min-height: 132px; border-radius: calc(var(--round) - 14px); background: url(art/grain.webp) 0 0 / 220px, var(--k); font-weight: 800; font-size: 16px; line-height: 1.2; outline: 2px dashed var(--ink); outline-offset: -8px; }
+.kind--meeting .stamp { --k: #0f6b50; color: #fff; outline-color: #fff; } /* a deeper leaf, so white reads clearly */
 .stamp b { font: 600 50px/1.05 var(--sign); text-transform: uppercase; }
 .event__meta { display: grid; justify-items: end; gap: 8px; }
 .event__meta b { font-size: 22px; line-height: 1.2; font-variant-numeric: tabular-nums; }

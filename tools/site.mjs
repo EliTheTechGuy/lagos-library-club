@@ -9,8 +9,10 @@ const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const ymd = d => { const [y, m, day] = String(d).split('-').map(Number); return new Date(Date.UTC(y, m - 1, day, 12)); };
-// "Sat 26 Dec, 15:00"
-export function eventWhen(e) { const d = ymd(e.date); return `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}${e.time ? `, ${e.time}` : ''}`; }
+// "15:00" is shown as "3:00 PM"
+export function clock(t) { const m = /^(\d{2}):(\d{2})$/.exec(t || ''); return m ? `${m[1] % 12 || 12}:${m[2]}\u00a0${m[1] < 12 ? 'AM' : 'PM'}` : t || ''; }
+// "Sat 26 Dec, 3:00 PM"
+export function eventWhen(e) { const d = ymd(e.date); return `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}${e.time ? `, ${clock(e.time)}` : ''}`; }
 // "28 November 2026"
 export const fmtDate = s => { const d = ymd(s); return `${d.getUTCDate()} ${MONTHS_LONG[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
 export const EVENT_KINDS = { meeting: 'Monthly meeting', circle: 'Reading circle', swap: 'Book swap', author: 'Author evening' };
@@ -282,7 +284,7 @@ const EVENTS = [...EVENT_LIST].sort((a, b) => (a.date + (a.time || '')).localeCo
 const eventRow = e => { const d = ymd(e.date); return `      <li class="event kind--${esc(e.kind)}">
         <time class="stamp" datetime="${esc(e.date)}${e.time ? `T${esc(e.time)}` : ''}"><span>${DAYS[d.getUTCDay()]}</span><b>${d.getUTCDate()}</b><span>${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}</span></time>
         <div><h3>${esc(e.title)}</h3><p>${esc(e.line)}</p></div>
-        <p class="event__meta">${e.time ? `<b>${esc(e.time)}</b>` : ''}<span class="tag">${esc(E.kinds[e.kind]?.name || EVENT_KINDS[e.kind])}</span></p>
+        <p class="event__meta">${e.time ? `<b>${esc(clock(e.time))}</b>` : ''}<span class="tag">${esc(E.kinds[e.kind]?.name || EVENT_KINDS[e.kind])}</span></p>
       </li>`; };
 const events = page({
   file: 'events.html',
