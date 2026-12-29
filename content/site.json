@@ -12,9 +12,9 @@
         "value": "Last Saturday, 11 am est"
       }
     ],
-    "where": "Meetings across Lagos",
+    "where": "Meetings in Washington, DC",
     "whereNote": "The venue goes to members a week before each meeting.",
-    "homeAddress": "Across Lagos\nVenue sent with your invitation",
+    "homeAddress": "Washington, DC\nVenue sent with your invitation",
     "cost": "Free to join",
     "bring": "The book, finished or not",
     "contactEmail": "lagoslibraryclub@gmail.com"
@@ -76,8 +76,8 @@
     ]
   },
   "home": {
-    "seoTitle": "Lagos Library Club: a monthly book club",
-    "seoDescription": "One book a month, read at your own pace and talked through together on the last Saturday. New readers welcome.",
+    "seoTitle": "Lagos Library Club: a monthly book club in Washington, DC",
+    "seoDescription": "A free monthly book club in Washington, DC for readers and writers of the Black diaspora. One book a month, talked through together. New readers welcome.",
     "hero": {
       "photo": "f197293353",
       "alt": "An open book standing on a table in front of a full bookshelf",
@@ -99,7 +99,7 @@
   },
   "about": {
     "seoTitle": "About the Lagos Library Club: who we are and how we read",
-    "seoDescription": "A reading group of Lagos readers who choose one book together each month and meet to talk it through.",
+    "seoDescription": "The Lagos Library Club is a reading group in Washington, DC. We choose one book together each month and meet to talk it through.",
     "hero": {
       "photo": "f191635636",
       "alt": "A reader holding an open book in a bright room by a window",
@@ -167,13 +167,13 @@
     }
   },
   "events": {
-    "seoTitle": "Events at the Lagos Library Club: meetings, swaps and author evenings",
-    "seoDescription": "Dates for the next three months of book club meetings, reading circles, book swaps and author evenings in Lagos.",
+    "seoTitle": "Book club events in Washington, DC: Lagos Library Club",
+    "seoDescription": "Dates for upcoming Lagos Library Club meetings, reading circles, book swaps and author evenings in Washington, DC.",
     "hero": {
       "photo": "f198191944",
       "alt": "An open book with two apples on a wooden table",
       "pos": "50% 55%",
-      "title": "Book club events in Lagos",
+      "title": "Book club events in Washington, DC",
       "lead": "Monthly meetings, reading circles, book swaps and author evenings. Every event is free for members."
     },
     "heroButton": "See the dates",
@@ -254,7 +254,7 @@
       },
       {
         "q": "Where are meetings held?",
-        "a": "At partner spaces across Lagos. Members get the venue a week before each meeting."
+        "a": "At partner spaces in Washington, DC. Members get the venue a week before each meeting."
       },
       {
         "q": "Can I bring a friend?",

@@ -125,6 +125,14 @@ artwork in `assets/art/` (all drawn for the club; the source is `tools/art/draw.
 Lettering is Noto Serif Display (condensed, set in capitals), which covers Yoruba letters, tone marks and ₦.
 Text is Hanken Grotesk. Both are free and load from Google Fonts.
 
+## Search engines
+
+`tools/site.mjs` writes everything search engines read, so it stays current when the admin publishes: titles and
+descriptions (from `seoTitle` and `seoDescription` in `content/site.json`, or the post's own title and summary), share
+previews, structured data for the club and each post, `sitemap.xml` and `robots.txt`. Draft posts are never listed.
+`vercel.json` keeps the admin address and the raw content files out of search. The main address is
+`https://www.lagoslibraryclub.com/`. `icon-512.png` and `apple-touch-icon.png` are `favicon.svg` on paper.
+
 ## Still to do before launch
 
 - **Photos** are licensed stand-ins from Wikimedia Commons (credited in `credits.html`, linked from the About page; the CC BY licences need that credit). Replace them with photos of your own meetings.

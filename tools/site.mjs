@@ -1,6 +1,7 @@
 // Renders every page of the Lagos Library Club site from the content in content/*.json.
 // Pure: no file system, so both tools/build.mjs (on your computer) and the admin site (on Vercel and in the
-// browser, for previews) use it. renderSite(content) returns [[file name, html], ...].
+// browser, for previews) use it. renderSite(content) returns [[file name, contents], ...]: the pages, plus
+// sitemap.xml and robots.txt for search engines.
 
 const NAME = 'Lagos Library Club';
 const MAIN = { label: 'Join the club', href: 'contact.html#join' }; // label is replaced by site.common.joinButton
@@ -46,7 +47,14 @@ const URL_BASE = 'https://www.lagoslibraryclub.com/';
 // ---------------------------------------------------------------- shared parts
 const PAGES = [['index.html', 'Home'], ['about.html', 'About'], ['events.html', 'Events'], ['pages.html', 'Pages'], ['contact.html', 'Contact']];
 
-function head({ file, title, description, preload = '' }) {
+// What search engines read about the club: https://developers.google.com/search/docs/appearance/structured-data
+const pageUrl = file => URL_BASE + (file === 'index.html' ? '' : file);
+const CLUB = { '@type': 'Organization', '@id': `${URL_BASE}#club`, name: NAME, url: URL_BASE, logo: `${URL_BASE}icon-512.png`, image: `${URL_BASE}share.jpg`, description: site.home.seoDescription, email: C.contactEmail };
+const CLUB_REF = { '@type': 'Organization', '@id': CLUB['@id'], name: NAME, url: URL_BASE };
+const jsonLd = items => `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': items }).replace(/</g, '\\u003c')}</script>`;
+const SHARE = { src: 'share.jpg', width: 1200, height: 630, alt: `${NAME}: a yellow Lagos danfo carrying books on its roof` };
+
+function head({ file, title, description, preload = '', type = 'website', image = SHARE, published, data }) {
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -54,18 +62,25 @@ function head({ file, title, description, preload = '' }) {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${title}</title>
 <meta name="description" content="${description}">
-<link rel="canonical" href="${URL_BASE}${file === 'index.html' ? '' : file}">
-<meta property="og:type" content="website">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="${pageUrl(file)}">
+<meta property="og:site_name" content="${NAME}">
+<meta property="og:type" content="${type}">
+<meta property="og:url" content="${pageUrl(file)}">
 <meta property="og:title" content="${title}">
 <meta property="og:description" content="${description}">
-<meta property="og:image" content="${URL_BASE}share.jpg">
-<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="${URL_BASE}${image.src}">
+<meta property="og:image:width" content="${image.width}">
+<meta property="og:image:height" content="${image.height}">
+<meta property="og:image:alt" content="${esc(image.alt)}">
+${published ? `<meta property="article:published_time" content="${published}">\n` : ''}<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#0b4a33">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Display:wdth,wght@75,600&family=Hanken+Grotesk:wght@400..900&display=swap" rel="stylesheet">
-${preload}<script>document.documentElement.classList.add('js')</script>
+${data ? `${jsonLd(data)}\n` : ''}${preload}<script>document.documentElement.classList.add('js')</script>
 <link rel="stylesheet" href="assets/site.css">
 <script type="module" src="assets/site.js"></script>
 </head>`;
@@ -133,8 +148,8 @@ function footer({ closeH = esc(G.footerTitle), closeLead = esc(G.footerLead), cl
 </footer>`;
 }
 
-function page({ file, current, title, description, preload, body, foot }) {
-  return `${head({ file, title, description, preload })}
+function page({ file, current, body, foot, ...meta }) {
+  return `${head({ file, ...meta })}
 <body>
 ${nav(current || file)}
 ${ticker()}
@@ -171,6 +186,7 @@ const home = page({
   file: 'index.html',
   title: esc(H.seoTitle),
   description: esc(H.seoDescription),
+  data: [{ '@type': 'WebSite', '@id': `${URL_BASE}#site`, name: NAME, alternateName: 'lagoslibraryclub.com', url: URL_BASE, inLanguage: 'en', publisher: { '@id': CLUB['@id'] } }, CLUB],
   body: `<section class="poster" aria-label="${NAME}">
   <p class="poster__name" aria-hidden="true" translate="no">${NAME.split(' ').map(w => `<span>${w}</span>`).join(' ')}</p>
   <div class="poster__art">
@@ -383,6 +399,17 @@ const blog = page({
 </section>`,
 });
 
+// POSTS holds text already escaped for HTML; the data for search engines needs the plain words.
+const postData = ({ slug }) => {
+  const p = POSTS_IN.find(x => x.slug === slug);
+  const url = pageUrl(`post-${slug}.html`);
+  const byClub = !p.author || /^the club$/i.test(p.author.trim());
+  return [
+    { '@type': 'BlogPosting', headline: p.title, description: p.excerpt, image: URL_BASE + best(p.photo), datePublished: p.date, author: byClub ? CLUB_REF : { '@type': 'Person', name: p.author }, publisher: CLUB_REF, mainEntityOfPage: url, inLanguage: 'en' },
+    { '@type': 'BreadcrumbList', itemListElement: [['Home', pageUrl('index.html')], ['Pages', pageUrl('pages.html')], [p.title, url]].map(([name, item], i) => ({ '@type': 'ListItem', position: i + 1, name, item })) },
+  ];
+};
+
 const postPages = POSTS.map(p => {
   const others = POSTS.filter(o => o !== p).slice(0, 3);
   return [`post-${p.slug}.html`, page({
@@ -390,6 +417,10 @@ const postPages = POSTS.map(p => {
     current: 'pages.html',
     title: `${p.title}: ${NAME} Pages`,
     description: p.excerpt,
+    type: 'article',
+    published: p.date,
+    image: { src: best(p.photo), width: DIM[pid(p.photo)][0], height: DIM[pid(p.photo)][1], alt: p.alt },
+    data: postData(p),
     body: `${hero({ photo: p.photo, alt: p.alt, pos: p.pos, title: p.title, lead: `<p>${p.excerpt}</p>`, href: '#post', label: esc(P.readPost) })}
 
 <section class="band" id="post" aria-label="${p.title}">
@@ -441,5 +472,20 @@ const credits = page({
 </section>`,
 });
 
-return [['index.html', home], ['about.html', about], ['events.html', events], ['pages.html', blog], ['contact.html', contact], ['credits.html', credits], ...postPages];
+// ---------------------------------------------------------------- For search engines
+// Dates only where they are known: a post's own date. Drafts are not in POSTS, so they are never listed.
+const listed = [...PAGES.map(([f]) => [f]), ...POSTS.map(p => [`post-${p.slug}.html`, p.date])];
+const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${listed.map(([f, date]) => `  <url><loc>${pageUrl(f)}</loc>${date ? `<lastmod>${date}</lastmod>` : ''}</url>`).join('\n')}
+</urlset>
+`;
+// /admin is not blocked here: it says noindex itself, and a crawler has to be let in to read that.
+const robots = `User-agent: *
+Allow: /
+
+Sitemap: ${URL_BASE}sitemap.xml
+`;
+
+return [['index.html', home], ['about.html', about], ['events.html', events], ['pages.html', blog], ['contact.html', contact], ['credits.html', credits], ...postPages, ['sitemap.xml', sitemap], ['robots.txt', robots]];
 }
