@@ -62,7 +62,7 @@ function head({ file, title, description, preload = '' }) {
 <meta name="theme-color" content="#0b4a33">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Danfo&family=Hanken+Grotesk:wght@400..900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Display:wdth,wght@75,600&family=Hanken+Grotesk:wght@400..900&display=swap" rel="stylesheet">
 ${preload}<script>document.documentElement.classList.add('js')</script>
 <link rel="stylesheet" href="assets/site.css">
 <script type="module" src="assets/site.js"></script>

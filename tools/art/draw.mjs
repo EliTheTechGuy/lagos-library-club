@@ -85,7 +85,7 @@ b += path('M726 74H782Q816 78 834 108L886 220H726Z', C.ink) + path('M734 82H780Q
 // doors, handles, lights, bumper, lettering
 b += str('M222 66V340M550 66V340M716 66V340', C.y2, 4) + rect(736, 300, 34, 8, C.ink, 4);
 b += `<circle cx="952" cy="262" r="24" fill="${C.ink}"/><circle cx="952" cy="262" r="17" fill="${C.cream}"/>` + rect(952, 318, 46, 24, C.ink, 8) + rect(10, 340, 60, 26, C.ink, 8) + rect(14, 250, 14, 44, C.red, 4);
-b += `<text x="510" y="327" font-family="Danfo" font-size="33" fill="${C.red2}" text-anchor="middle" letter-spacing="1">Lagos Library Club</text>`;
+b += `<text x="510" y="327" font-family="Noto Serif Display" font-weight="800" font-size="31" fill="${C.red2}" stroke="${C.red2}" stroke-width="1" text-anchor="middle" letter-spacing="1.5">LAGOS LIBRARY CLUB</text>`;
 [220, 800].forEach(x => { b += path(`M${x - 84} 374Q${x - 80} 284 ${x} 284Q${x + 80} 284 ${x + 84} 374Z`, C.ink) + `<circle cx="${x}" cy="374" r="62" fill="#0b1511"/><circle cx="${x}" cy="374" r="34" fill="${C.cream}"/><circle cx="${x}" cy="374" r="21" fill="${C.red}"/><circle cx="${x}" cy="374" r="7" fill="${C.cream}"/>`; });
 // roof rack and the library
 b += rect(90, 26, 640, 10, C.ink, 4) + [110, 260, 410, 560, 700].map(x => rect(x, 30, 9, 20, C.ink)).join('');
@@ -106,7 +106,7 @@ const mk = g => `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www
 <feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" seed="9" result="g"/><feColorMatrix in="g" type="matrix" values="0 0 0 0 .08  0 0 0 0 .06  0 0 0 0 .04  0 0 0 -3 1.35" result="gd"/><feComposite in="gd" in2="d" operator="in" result="gd2"/>
 <feTurbulence type="fractalNoise" baseFrequency=".5" numOctaves="3" seed="31" result="s"/><feColorMatrix in="s" type="matrix" values="0 0 0 0 1  0 0 0 0 .95  0 0 0 0 .8  0 0 0 6 -4.15" result="sl"/><feComposite in="sl" in2="d" operator="in" result="sl2"/>
 <feMerge><feMergeNode in="d"/><feMergeNode in="gd2"/><feMergeNode in="sl2"/></feMerge></filter></defs><g filter="url(#print)">${g}</g></svg>`;
-for (const [n, x] of [['scene', g], ['bus', bus], ['poster', g + bus]]) writeFileSync(`art/${n}.html`, `<link href="https://fonts.googleapis.com/css2?family=Danfo&display=block" rel="stylesheet"><style>body{margin:0;background:transparent}svg{display:block}</style><span style="font-family:Danfo;position:absolute;opacity:0">a</span>${mk(x)}`);
+for (const [n, x] of [['scene', g], ['bus', bus], ['poster', g + bus]]) writeFileSync(`art/${n}.html`, `<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Display:wdth,wght@75,800&display=block" rel="stylesheet"><style>body{margin:0;background:transparent}svg{display:block}</style><span style="font:800 16px Noto Serif Display;position:absolute;opacity:0">a</span>${mk(x)}`);
 /* ---------- paper: periodic noise and fibres, drawn on canvas ---------- */
 writeFileSync('art/paper.html', `<style>body{margin:0}canvas{display:block}</style><canvas id=c width=800 height=800></canvas><script>
 let s=11;const R=()=>(s=(s*16807)%2147483647)/2147483647,r=(a,b)=>a+R()*(b-a),T=800,x=c.getContext('2d');
