@@ -4,8 +4,8 @@
     {
       "name": "lagos-library-club",
       "runtimeExecutable": "python3",
-      "runtimeArgs": ["-m", "http.server", "8080", "--bind", "127.0.0.1"],
-      "port": 8080
+      "runtimeArgs": ["-m", "http.server", "47823", "--bind", "127.0.0.1"],
+      "port": 47823
     }
   ]
 }
