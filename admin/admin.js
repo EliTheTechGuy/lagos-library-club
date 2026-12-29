@@ -6,7 +6,7 @@ import { cleanBody, slugify, checkContent } from '/tools/content-rules.mjs';
 import { welcomeEmail, clubNote, newsletter } from '/tools/email.mjs';
 
 const KIND = {
-  meeting: { color: 'var(--leaf)' }, circle: { color: 'var(--cyan)' }, swap: { color: 'var(--gold)' }, author: { color: 'var(--clay)' },
+  meeting: { color: 'var(--burgundy)' }, circle: { color: 'var(--cyan)' }, swap: { color: 'var(--gold)' }, author: { color: 'var(--clay)' },
 };
 const PUBLIC_URL = 'https://lagoslibraryclub.com';
 

@@ -128,7 +128,7 @@ function footer({ closeH = esc(G.footerTitle), closeLead = esc(G.footerLead), cl
       <nav aria-label="Footer">${PAGES.map(([h, w]) => `<a href="${h}">${w}</a>`).join('')}</nav>
     </div>
     <p class="footer__word" aria-hidden="true" translate="no">${NAME}</p>
-    <p class="footer__legal"><span>&copy; 2026 ${NAME}</span><a href="credits.html">Photographs via Wikimedia Commons</a></p>
+    <p class="footer__legal"><span>&copy; 2026 ${NAME}</span></p>
   </div>
 </footer>`;
 }
@@ -272,6 +272,7 @@ ${A.month.map(m => `      <li><figure class="pic" style="--r: 4 / 3">${photo(m, 
 ${A.expect.map(x => `        <li><h3>${esc(x.title)}</h3><p>${esc(x.text)}</p></li>`).join('\n')}
       </ul>
       <p><a href="contact.html#faq">${esc(A.expectLink)}</a></p>
+      <p class="small"><a href="credits.html">Photo credits</a></p>
     </div>
   </div>
 </section>`,
