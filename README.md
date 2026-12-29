@@ -121,8 +121,8 @@ artwork in `assets/art/` (all drawn for the club; the source is `tools/art/draw.
 | Pepper | `#DF4327` | Small accents, the sun |
 | Leaf, cyan, gold, clay | `#1A936F` `#00D9FF` `#FFC800` `#BC5225` | The four kinds of event, and the logo |
 
-Lettering is Danfo, a typeface drawn from the vinyl lettering on Lagos buses. Text is Hanken Grotesk. Both load from
-Google Fonts.
+Lettering is Noto Serif Display (condensed, set in capitals), which covers Yoruba letters, tone marks and ₦.
+Text is Hanken Grotesk. Both are free and load from Google Fonts.
 
 ## Still to do before launch
 
