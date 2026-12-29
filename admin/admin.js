@@ -83,7 +83,7 @@ function renderSignIn(message) {
       catch (x) { err.textContent = x.message; btn.disabled = false; btn.textContent = 'Sign in'; pw.select(); }
     },
   },
-  h('div', { class: 'stripe', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'), h('i'), h('i')),
+  h('div', { class: 'signin__art', 'aria-hidden': 'true' }, h('img', { src: '/assets/art/scene-phone.webp', alt: '' }), h('img', { src: '/assets/art/bus-phone.webp', alt: '' })),
   h('h1', {}, 'Club admin'),
   h('p', {}, 'Edit the Lagos Library Club website: events, posts, photos and every page’s text.'),
   h('div', { class: 'field' }, h('label', { for: 'pw' }, 'Password'), pw),
@@ -94,7 +94,7 @@ function renderSignIn(message) {
 // ---------------------------------------------------------------- shell
 const NAV = [
   ['Content', [['events', 'Events', 'var(--leaf)'], ['posts', 'Posts', 'var(--clay)'], ['reading', 'Reading list', 'var(--gold)'], ['photos', 'Photos', 'var(--cyan)']]],
-  ['Club', [['members', 'Members', '#e9e4d6'], ['newsletter', 'Send an email', '#e9e4d6'], ['emails', 'Email templates', '#e9e4d6']]],
+  ['Club', [['members', 'Members', 'var(--cream)'], ['newsletter', 'Send an email', 'var(--cream)'], ['emails', 'Email templates', 'var(--cream)']]],
   ['Page text', [['page:home', 'Home'], ['page:about', 'About'], ['page:events', 'Events page'], ['page:pages', 'Pages (posts) page'], ['page:contact', 'Contact'], ['club', 'Club details & footer']]],
 ];
 const TITLES = { emails: 'Email templates', members: 'Members', newsletter: 'Send an email to members', events: 'Events', posts: 'Posts', reading: 'Reading list', photos: 'Photos', club: 'Club details & footer', 'page:home': 'Home page', 'page:about': 'About page', 'page:events': 'Events page', 'page:pages': 'Pages (posts) page', 'page:contact': 'Contact page' };
@@ -115,10 +115,10 @@ function render() {
     h('a', { class: 'side__logo', href: PUBLIC_URL, target: '_blank', rel: 'noopener' }, h('img', { src: '/favicon.svg', alt: '' }), 'Club admin'),
     NAV.map(([group, items]) => [h('div', { class: 'side__group' }, group),
       items.map(([v, label, color]) => h('button', { type: 'button', 'aria-current': state.view === v ? 'true' : 'false', onclick: () => go(v) },
-        color ? h('span', { class: 'dot', style: `background:${color}` }) : h('span', { class: 'dot', style: 'background:#3a4a43' }), label))]),
+        h('span', { class: 'dot', style: color && `background:${color}` }), label))]),
     h('div', { class: 'side__foot' },
       h('a', { href: PUBLIC_URL, target: '_blank', rel: 'noopener' }, 'Open the live site ↗'),
-      h('button', { class: 'btn--ghost', style: 'all: unset; cursor: pointer; color: #e9e4d6; font-size: 14px', onclick: signOut }, 'Sign out')));
+      h('button', { type: 'button', onclick: signOut }, 'Sign out')));
   const bar = h('header', { class: 'bar' },
     h('h1', { class: 'bar__title' }, state.edit != null ? editTitle() : TITLES[state.view]),
     h('span', { class: 'bar__status' }),
@@ -126,6 +126,9 @@ function render() {
     h('button', { class: 'btn btn--primary', type: 'button', 'data-publish': true, onclick: publish }, 'Publish changes'));
   const main = h('div', { class: `content${['emails', 'newsletter'].includes(state.view) ? ' content--wide' : ''}` }, view());
   $app.replaceChildren(h('div', { class: 'shell' }, side, h('div', { class: 'main' }, bar, main)));
+  // on a phone the sections are a row to swipe: bring the open one into view
+  const on = side.querySelector('[aria-current="true"]');
+  if (on && side.scrollWidth > side.clientWidth) side.scrollLeft = on.offsetLeft - (side.clientWidth - on.offsetWidth) / 2;
   changed();
 }
 function editTitle() {
@@ -198,14 +201,14 @@ function heroFields(base) {
     textField([...base, 'title'], 'Big heading'),
     textField([...base, 'lead'], 'Text under the heading', { multiline: 2 }),
     photoField([...base, 'photo'], 'Top photo', { altPath: [...base, 'alt'] }),
-    textField([...base, 'pos'], 'Photo focus point', { help: 'Which part of the photo stays in view on phones, as “left% top%”. 50% 50% is the centre; 50% 30% keeps more of the top.' }));
+    textField([...base, 'pos'], 'Photo focus point', { help: 'Which part of the photo stays in view when it is cropped, as “left% top%”. 50% 50% is the centre; 50% 30% keeps more of the top.' }));
 }
 // a list of rows, each with the given sub-fields; strings when sub is null
 function listField(path, label, sub, { add = {}, addLabel = 'Add', help, min = 0 } = {}) {
   const wrap = h('div', { class: 'field' });
   const draw = () => {
     const arr = get(path);
-    wrap.replaceChildren(h('span', { class: 'label' }, label), help && h('small', {}, help),
+    wrap.replaceChildren(h('span', { class: 'label' }, label), help ? h('small', {}, help) : '',
       h('div', { class: 'rowlist' }, arr.map((row, i) => h('div', { class: 'row' },
         h('div', { class: 'row__fields', style: `--cols: ${sub ? Math.min(sub.filter(s => !s.wide).length, 3) : 1}` },
           sub ? sub.map(s => s.photo
@@ -249,7 +252,7 @@ const PAGE_SCHEMA = {
     { title: 'Reading list section', hint: 'The books themselves are under Reading list.', fields: [
       ['text', 'home.readingTitle', 'Heading'], ['pair', '', '', [['home.readingIntro', 'Text under the heading'], ['home.readingLink', 'Link text']]]] },
     { title: '“How we read” statement', fields: [
-      ['text', 'home.statementLabel', 'Small label'],
+      ['text', 'home.statementLabel', 'Heading'],
       ['long', 'home.statement', 'Statement', { help: 'Put *stars* around words to make them stand out, like *what they think*.' }]] },
     seo('home'),
   ],
@@ -288,10 +291,10 @@ const PAGE_SCHEMA = {
   ],
 };
 const CLUB_SCHEMA = [
-  { title: 'Meeting times', hint: 'Shown on the home page and in the footer of every page.', fields: [
+  { title: 'Meeting times', hint: 'Shown on the home page, in the moving yellow strip and in the footer of every page.', fields: [
     ['text', 'common.meetingTimesTitle', 'Heading in the footer'],
     ['list', 'club.meetingTimes', 'Times', { sub: [{ key: 'label', label: 'What', placeholder: 'Meeting' }, { key: 'value', label: 'When', placeholder: 'Last Saturday, 3 pm' }], add: { label: '', value: '' }, addLabel: 'Add a time', min: 1 }]] },
-  { title: 'Where and how', fields: [
+  { title: 'Where and how', hint: 'The cost and what to bring also run in the moving yellow strip.', fields: [
     ['long', 'club.homeAddress', 'Address on the home page', { multiline: 2, help: 'Each line shows on its own line.' }],
     ['pair', '', '', [['club.where', 'Address in the footer'], ['club.whereNote', 'Note under it']]],
     ['pair', '', '', [['club.cost', 'Cost'], ['club.bring', 'What to bring']]],
@@ -360,7 +363,7 @@ function membersView() {
       catch (x) { toast(x.message, true); }
     };
     box.replaceChildren(
-      warn.map(w => h('p', { class: 'notice' }, w)),
+      ...warn.map(w => h('p', { class: 'notice' }, w)),
       h('p', { class: 'hint' }, `Everyone who filled in the Join form, newest first. Changes here happen straight away. You don’t need to press Publish.`),
       h('div', { class: 'toolbar-row' },
         h('b', {}, `${members.length} member${members.length === 1 ? '' : 's'}`),
@@ -451,7 +454,7 @@ function eventsList() {
   const item = ({ e, i }) => {
     const d = new Date(e.date + 'T12:00:00');
     return h('div', { class: `item${e.date < today() ? ' item--past' : ''}`, onclick: () => go('events', i), role: 'button', tabindex: 0, onkeydown: k => k.key === 'Enter' && go('events', i) },
-      h('div', { class: 'item__when' }, h('b', {}, d.getDate()), h('span', {}, d.toLocaleString('en-GB', { month: 'short' }), ' ', e.time)),
+      h('div', { class: 'item__when stamp', style: `--k:${KIND[e.kind]?.color}` }, h('b', {}, d.getDate()), h('span', {}, d.toLocaleString('en-GB', { month: 'short' }), ' ', e.time)),
       h('div', {}, h('div', { class: 'item__title' }, e.title || '(no title)'), h('div', { class: 'item__meta' }, e.line),
         h('div', { style: 'margin-top: 6px' }, h('span', { class: 'tag' }, h('span', { class: 'dot', style: `background:${KIND[e.kind]?.color}` }), names[e.kind]?.name || e.kind), ' ',
           h('span', { class: 'item__meta' }, eventWhen(e)))),
@@ -525,7 +528,7 @@ function postEditor(i) {
     if (slugAuto) { const s = slugify(ev.target.value); set([...path, 'slug'], s); slugInput.querySelector('input').value = s; }
   });
   slugInput.querySelector('input').addEventListener('input', ev => { slugInput.querySelector('small').textContent = `The post will live at ${PUBLIC_URL}/post-${ev.target.value || '…'}.html`; });
-  const draft = h('label', { style: 'display: flex; gap: 10px; align-items: center; cursor: pointer' },
+  const draft = h('label', { class: 'check' },
     h('input', { type: 'checkbox', checked: !!p.draft, onchange: ev => set([...path, 'draft'], ev.target.checked || undefined) }),
     'Draft: keep this post off the site for now');
   return [
@@ -578,7 +581,7 @@ function richText(path, store = { get: () => get(path), set: v => set(path, v) }
       const range = sel.rangeCount ? sel.getRangeAt(0) : null;
       linkDialog(url => { area.focus(); if (range) { sel.removeAllRanges(); sel.addRange(range); } document.execCommand(url ? 'createLink' : 'unlink', false, url); sync(); });
     }]];
-  return h('div', { class: 'rte' }, h('div', { class: 'rte__tools' }, tools.map(([l, f]) => h('button', { type: 'button', onmousedown: e => e.preventDefault(), onclick: f, style: l === 'B' ? 'font-weight:600' : l === 'I' ? 'font-style:italic' : '' }, l))), area);
+  return h('div', { class: 'rte' }, h('div', { class: 'rte__tools' }, tools.map(([l, f]) => h('button', { type: 'button', onmousedown: e => e.preventDefault(), onclick: f, style: l === 'B' ? 'font-weight:900' : l === 'I' ? 'font-style:italic' : '' }, l))), area);
 }
 function linkDialog(done) {
   const input = h('input', { type: 'text', placeholder: 'https://… or contact.html' });
@@ -596,7 +599,7 @@ function readingView() {
   const sub = [{ key: 'title', label: 'Book' }, { key: 'author', label: 'Author' }, { key: 'note', label: 'Month or year', placeholder: 'Dec' }];
   const add = { title: '', author: '', note: '' };
   return [
-    h('p', { class: 'hint' }, 'The three lists in the reading list section of the home page.'),
+    h('p', { class: 'hint' }, 'The three lists in the reading list section of the home page. Each book in the first list gets a drawn cover automatically.'),
     ...[['comingUp', 'comingUpLabel'], ['lastSeason', 'lastSeasonLabel'], ['favourites', 'favouritesLabel']].map(([k, l]) =>
       h('section', { class: 'card' }, h('div', { class: 'fields' },
         textField(['site', 'readingList', l], 'List heading'),
@@ -713,8 +716,8 @@ function openPreview(file = 'index.html', includeDrafts) {
     h('button', { type: 'button', 'aria-pressed': 'true', onclick: e => { frame.classList.remove('phone'); seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === e.target)); } }, 'Computer'),
     h('button', { type: 'button', 'aria-pressed': 'false', onclick: e => { frame.classList.add('phone'); seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === e.target)); } }, 'Phone'));
   const p = h('div', { class: 'preview' },
-    h('div', { class: 'preview__bar' }, h('b', { style: 'font-family: var(--display); font-size: 20px; font-weight: 500' }, 'Preview'), sel, seg,
-      h('span', { style: 'margin-left: auto; font-size: 14px; color: #9ba197' }, 'Not live yet: this is how the site will look after you publish.'),
+    h('div', { class: 'preview__bar' }, h('b', {}, 'Preview'), sel, seg,
+      h('span', { class: 'preview__note' }, 'Not live yet: this is how the site will look after you publish.'),
       h('button', { class: 'btn', type: 'button', onclick: () => p.remove() }, 'Close preview')),
     h('div', { class: 'preview__frame' }, frame));
   document.body.append(p);
