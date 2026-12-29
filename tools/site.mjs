@@ -86,7 +86,7 @@ function nav(current) {
 
 // The moving strip under the header. Its words come from the club details, so the admin keeps them current.
 function ticker() {
-  const items = [C.cost, ...C.meetingTimes.map(t => `${t.label}: ${t.value}`), C.where, C.bring && `Bring: ${C.bring}`].filter(Boolean).map(esc);
+  const items = [C.cost, ...C.meetingTimes.map(t => `${t.label}: ${t.value}`), C.bring && `Bring: ${C.bring}`].filter(Boolean).map(esc);
   const run = items.map(t => `<li>${t}</li>`).join('');
   return `<div class="ticker">
   <div class="ticker__track"><ul>${run}</ul>${`<ul aria-hidden="true">${run}</ul>`.repeat(7)}</div>
