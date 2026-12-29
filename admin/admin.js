@@ -1,7 +1,7 @@
 // Lagos Library Club admin. One page, no build step, no dependencies.
 // It loads content/*.json through /api/content, lets the editor change it, and publishes it back in one commit.
 // The same renderer as the public site (tools/site.mjs) draws the previews, so what you see is what goes live.
-import { renderSite, eventWhen, fmtDate } from '/tools/site.mjs';
+import { renderSite, eventWhen, clock, fmtDate } from '/tools/site.mjs';
 import { cleanBody, slugify, checkContent } from '/tools/content-rules.mjs';
 import { welcomeEmail, clubNote, newsletter } from '/tools/email.mjs';
 
@@ -173,6 +173,16 @@ function ask(title, text, okLabel = 'OK', danger) {
 }
 
 // ---------------------------------------------------------------- generic fields
+// a list of times, so AM and PM show whatever clock the browser uses
+function timeField(path, label) {
+  const now = get(path) || '';
+  const times = Array.from({ length: 96 }, (_, i) => `${String(i >> 2).padStart(2, '0')}:${String(i % 4 * 15).padStart(2, '0')}`);
+  if (now && !times.includes(now)) times.push(now), times.sort();
+  const id = 'f-' + path.join('-');
+  const pick = h('select', { id, oninput: e => set(path, e.target.value) }, h('option', { value: '' }, 'No time'), times.map(t => h('option', { value: t }, clock(t))));
+  pick.value = now;
+  return h('div', { class: 'field' }, h('label', { for: id }, label), pick);
+}
 function textField(path, label, { multiline, help, type = 'text', placeholder } = {}) {
   const id = 'f-' + path.join('-');
   const input = multiline
@@ -454,7 +464,7 @@ function eventsList() {
   const item = ({ e, i }) => {
     const d = new Date(e.date + 'T12:00:00');
     return h('div', { class: `item${e.date < today() ? ' item--past' : ''}`, onclick: () => go('events', i), role: 'button', tabindex: 0, onkeydown: k => k.key === 'Enter' && go('events', i) },
-      h('div', { class: 'item__when stamp', style: `--k:${KIND[e.kind]?.color}` }, h('b', {}, d.getDate()), h('span', {}, d.toLocaleString('en-GB', { month: 'short' }), ' ', e.time)),
+      h('div', { class: `item__when stamp stamp--${e.kind}`, style: `--k:${KIND[e.kind]?.color}` }, h('b', {}, d.getDate()), h('span', {}, d.toLocaleString('en-GB', { month: 'short' })), e.time ? h('span', {}, clock(e.time)) : null),
       h('div', {}, h('div', { class: 'item__title' }, e.title || '(no title)'), h('div', { class: 'item__meta' }, e.line),
         h('div', { style: 'margin-top: 6px' }, h('span', { class: 'tag' }, h('span', { class: 'dot', style: `background:${KIND[e.kind]?.color}` }), names[e.kind]?.name || e.kind), ' ',
           h('span', { class: 'item__meta' }, eventWhen(e)))),
@@ -485,7 +495,7 @@ function eventEditor(i) {
     textField([...path, 'title'], 'Title', { placeholder: 'Monthly meeting: Things Fall Apart' }),
     textField([...path, 'line'], 'One line about it', { placeholder: 'Venue sent a week before.' }),
     h('div', { class: 'fields fields--2', oninput: upd },
-      textField([...path, 'date'], 'Date', { type: 'date' }), textField([...path, 'time'], 'Start time', { type: 'time' })),
+      textField([...path, 'date'], 'Date', { type: 'date' }), timeField([...path, 'time'], 'Start time')),
     when,
     h('div', { class: 'toolbar-row', style: 'margin: 8px 0 0' },
       h('button', { class: 'btn btn--primary', type: 'button', onclick: () => {
