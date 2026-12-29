@@ -115,11 +115,11 @@ artwork in `assets/art/` (all drawn for the club; the source is `tools/art/draw.
 | Name | Hex | Used for |
 |---|---|---|
 | Paper | `#FAE9BE` | Page background, with the paper texture |
-| Green | `#0B4A33` | Header, footer, buttons, big lettering |
+| Green | `#0B4A33` | Buttons and page titles, and the admin side bar |
 | Danfo yellow | `#FDB515` | The moving strip, yellow bands, footer lettering |
 | Indigo | `#1D2462` | Adire bands |
 | Pepper | `#DF4327` | Small accents, the sun |
-| Burgundy, cyan, gold, clay | `#7D1A33` `#00D9FF` `#FFC800` `#BC5225` | The four kinds of event; burgundy is also the home page title |
+| Burgundy, cyan, gold, clay | `#7D1A33` `#00D9FF` `#FFC800` `#BC5225` | The four kinds of event; burgundy is also the header, footer and home page title |
 | Leaf | `#1A936F` | The logo, with cyan, gold and clay |
 
 Lettering is Noto Serif Display (condensed, set in capitals), which covers Yoruba letters, tone marks and ₦.
