@@ -32,7 +32,7 @@ order.forEach((m, i) => { const x = (i % N) * S, y = Math.floor(i / N) * S;
 writeFileSync('art/adire.svg', `<svg xmlns="http://www.w3.org/2000/svg" width="${S * N}" height="${S * N}" viewBox="0 0 ${S * N} ${S * N}"><g fill="none" stroke="${L}" stroke-linecap="round" stroke-linejoin="round">${out.join('')}</g></svg>`);
 
 /* ---------- the poster: a danfo full of readers, a library on its roof, crossing the lagoon ---------- */
-const C = { y: '#fdb515', y2: '#e79a05', ink: '#14261f', green: '#0b5a3c', leaf: '#1a936f', red: '#df4327', red2: '#b9301a', blue: '#232c78', blue2: '#3b479f', cream: '#fdf1cf', pink: '#f08a9b', sky: '#8fcbd0' };
+const C = { y: '#fdb515', y2: '#e79a05', ink: '#2b0f18', green: '#7d1a33', leaf: '#a8324d', red: '#df4327', red2: '#b9301a', blue: '#232c78', blue2: '#3b479f', cream: '#fdf1cf', pink: '#f08a9b', sky: '#8fcbd0' };
 const W = 2400, H = 1000;
 const rect = (x, y, w, h, c, rx = 0, o = '') => `<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" fill="${c}" rx="${rx}" ${o}/>`;
 const path = (d, c, o = '') => `<path d="${d}" fill="${c}" ${o}/>`;
@@ -53,7 +53,7 @@ for (let y = 0; y < 5; y++) { let d = `M-40 ${726 + y * 22}`; for (let x = -40; 
 // the link bridge: one tall pylon and its fan of cables
 const px = 1905;
 for (let i = 0; i < 9; i++) { g += str(`M${px} ${170 + i * 24}L${px - 90 - i * 62} 796`, C.cream, 3.5) + str(`M${px} ${170 + i * 24}L${px + 90 + i * 62} 796`, C.cream, 3.5); }
-g += path(`M${px - 16} 110h32l12 330 58 380h-44l-42-300-42 300h-44l58-380z`, C.green) + path(`M${px} 110h16l12 330 58 380h-44l-42-300z`, '#07402a');
+g += path(`M${px - 16} 110h32l12 330 58 380h-44l-42-300-42 300h-44l58-380z`, C.green) + path(`M${px} 110h16l12 330 58 380h-44l-42-300z`, '#5c1226');
 // canoe
 g += `<g transform="translate(330 772)">${path('M-150 0Q0 44 170 -6Q150 42 20 48Q-110 46 -150 0Z', C.ink)}${str('M-96 -150L-36 60', C.y2, 7)}${path('M-14 2q-8-58 16-70q30-6 38 22l10 50z', C.red)}<circle cx="18" cy="-90" r="21" fill="#5b2f1c"/>${path('M-14 -98q30 -34 66 2q-34 10 -66 -2z', C.y)}${str('M8 -52L-52 -30L-66 -46', '#5b2f1c', 11)}</g>`;
 // road
@@ -86,7 +86,7 @@ b += path('M726 74H782Q816 78 834 108L886 220H726Z', C.ink) + path('M734 82H780Q
 b += str('M222 66V340M550 66V340M716 66V340', C.y2, 4) + rect(736, 300, 34, 8, C.ink, 4);
 b += `<circle cx="952" cy="262" r="24" fill="${C.ink}"/><circle cx="952" cy="262" r="17" fill="${C.cream}"/>` + rect(952, 318, 46, 24, C.ink, 8) + rect(10, 340, 60, 26, C.ink, 8) + rect(14, 250, 14, 44, C.red, 4);
 b += `<text x="510" y="327" font-family="Noto Serif Display" font-weight="800" font-size="31" fill="${C.red2}" stroke="${C.red2}" stroke-width="1" text-anchor="middle" letter-spacing="1.5">LAGOS LIBRARY CLUB</text>`;
-[220, 800].forEach(x => { b += path(`M${x - 84} 374Q${x - 80} 284 ${x} 284Q${x + 80} 284 ${x + 84} 374Z`, C.ink) + `<circle cx="${x}" cy="374" r="62" fill="#0b1511"/><circle cx="${x}" cy="374" r="34" fill="${C.cream}"/><circle cx="${x}" cy="374" r="21" fill="${C.red}"/><circle cx="${x}" cy="374" r="7" fill="${C.cream}"/>`; });
+[220, 800].forEach(x => { b += path(`M${x - 84} 374Q${x - 80} 284 ${x} 284Q${x + 80} 284 ${x + 84} 374Z`, C.ink) + `<circle cx="${x}" cy="374" r="62" fill="#1d0a10"/><circle cx="${x}" cy="374" r="34" fill="${C.cream}"/><circle cx="${x}" cy="374" r="21" fill="${C.red}"/><circle cx="${x}" cy="374" r="7" fill="${C.cream}"/>`; });
 // roof rack and the library
 b += rect(90, 26, 640, 10, C.ink, 4) + [110, 260, 410, 560, 700].map(x => rect(x, 30, 9, 20, C.ink)).join('');
 const spine = (x, y, w, h, c, c2, k) => { let s = rect(x, y, w, h, c, 5) + rect(x, y + h - 6, w, 6, '#000', 0, 'opacity=".18"');

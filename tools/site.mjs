@@ -165,8 +165,8 @@ ${footer(foot)}
 // ---------------------------------------------------------------- Home
 // Book covers are drawn here, not photographed: a cloth pattern and the title, so any book the editor adds gets one.
 const COVERS = [
-  ['#df4327', '#fdb515', '#14261f', p => [92, 74, 56, 38, 20].map((r, i) => `<circle cx="100" cy="92" r="${r}" fill="${p[i % 2 ? 0 : 1]}"/>`).join('') + `<circle cx="100" cy="92" r="8" fill="${p[2]}"/>`],
-  ['#0b5a3c', '#f08a9b', '#fdf1cf', p => [0, 1, 2, 3, 4, 5, 6].map(i => `<path d="M-10 ${22 + i * 28}l22-20 22 20 22-20 22 20 22-20 22 20 22-20 22 20 22-20 22 20" fill="none" stroke="${p[i % 2 ? 2 : 1]}" stroke-width="10"/>`).join('')],
+  ['#df4327', '#fdb515', '#35101b', p => [92, 74, 56, 38, 20].map((r, i) => `<circle cx="100" cy="92" r="${r}" fill="${p[i % 2 ? 0 : 1]}"/>`).join('') + `<circle cx="100" cy="92" r="8" fill="${p[2]}"/>`],
+  ['#7d1a33', '#f08a9b', '#fdf1cf', p => [0, 1, 2, 3, 4, 5, 6].map(i => `<path d="M-10 ${22 + i * 28}l22-20 22 20 22-20 22 20 22-20 22 20 22-20 22 20 22-20 22 20" fill="none" stroke="${p[i % 2 ? 2 : 1]}" stroke-width="10"/>`).join('')],
   ['#fdb515', '#232c78', '#df4327', p => [0, 1, 2].flatMap(y => [0, 1, 2].map(x => `<g transform="translate(${34 + x * 66} ${34 + y * 62})"><path d="M-30 0Q0-30 30 0Q0 30-30 0Z" fill="${p[1]}"/><circle r="9" fill="${p[(x + y) % 2 ? 2 : 0]}"/></g>`)).join('')],
   ['#232c78', '#8fcbd0', '#fdb515', p => [0, 1, 2, 3].flatMap(y => [0, 1, 2, 3].map(x => `<path d="M${x * 50} ${y * 48 + 46}l25-42 25 42z" fill="${p[(x + y) % 2 ? 1 : 2]}"/>`)).join('')],
 ];
