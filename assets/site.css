@@ -2,9 +2,9 @@
    Lettering is Noto Serif Display, condensed and in capitals, chosen because it has every Yoruba letter and tone mark;
    everything to read is Hanken Grotesk. */
 :root {
-  --paper: #fae9be; --ink: #14261f; --green: #0b4a33; --sun: #fdb515; --pepper: #df4327; --pepper-ink: #a82b14;
+  --paper: #fae9be; --ink: #35101b; --sun: #fdb515; --pepper: #df4327; --pepper-ink: #a82b14;
   --indigo: #1d2462; --cream: #fff6dd;
-  --burgundy: #7d1a33; --c-leaf: #1a936f; --c-cyan: #00d9ff; --c-gold: #ffc800; --c-clay: #bc5225;
+  --burgundy: #7d1a33; --c-cyan: #00d9ff; --c-gold: #ffc800; --c-clay: #bc5225;
   --sign: "Noto Serif Display", "Hanken Grotesk", serif;
   --text: "Hanken Grotesk", system-ui, sans-serif;
   --gutter: max(20px, 4vw, env(safe-area-inset-left), env(safe-area-inset-right));
@@ -23,6 +23,7 @@ a { color: inherit; text-decoration-thickness: 2px; text-underline-offset: 4px; 
 h1, h2 { font: 600 1em/1.04 var(--sign); text-transform: uppercase; text-wrap: balance; overflow-wrap: break-word; letter-spacing: .015em; }
 h1 { font-size: clamp(38px, 6.4vw, 88px); }
 h2 { font-size: clamp(32px, 4.6vw, 60px); }
+.band:not(.adire) h2 { color: var(--burgundy); }
 h3 { font: 800 22px/1.25 var(--text); text-wrap: balance; }
 p { text-wrap: pretty; }
 .wrap { width: 100%; max-width: calc(1160px + 2 * var(--gutter)); margin-inline: auto; padding-inline: var(--gutter); }
@@ -35,7 +36,7 @@ p { text-wrap: pretty; }
 .skip:focus { top: 0; }
 
 /* buttons */
-.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 54px; padding: 12px 30px; border: 0; border-radius: 99px; background: var(--green); color: #ffd873; font: 700 18px/1.2 var(--text); text-decoration: none; cursor: pointer; touch-action: manipulation; transition: transform .16s ease-out, background-color .16s ease-out, color .16s ease-out; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 54px; padding: 12px 30px; border: 0; border-radius: 99px; background: var(--burgundy); color: #ffd873; font: 700 18px/1.2 var(--text); text-decoration: none; cursor: pointer; touch-action: manipulation; transition: transform .16s ease-out, background-color .16s ease-out, color .16s ease-out; }
 .btn:active { transform: scale(.97); }
 .btn--sun { background: var(--sun); color: var(--ink); }
 .btn--line { min-height: 46px; padding: 8px 24px; background: transparent; color: var(--cream); box-shadow: inset 0 0 0 2px var(--sun); font-size: 17px; }
@@ -107,7 +108,7 @@ html:not(.js) .ticker__pause { display: none; }
 .adire { color: var(--cream); background: url(art/grain.webp) 0 0 / 220px, linear-gradient(rgb(29 36 98 / .74), rgb(29 36 98 / .74)), var(--indigo) url(art/adire.webp) 50% 0 / 560px; }
 .danfo { background: url(art/grain.webp) 0 0 / 220px, var(--sun); border-block: 10px solid var(--ink); box-shadow: inset 0 10px var(--sun), inset 0 16px var(--ink), inset 0 -10px var(--sun), inset 0 -16px var(--ink); }
 /* a strip of aso-oke, woven in the club's colours */
-.cloth { height: 34px; background: url(art/grain.webp) 0 0 / 220px, repeating-linear-gradient(0deg, rgb(0 0 0 / .16) 0 1px, transparent 1px 4px), repeating-linear-gradient(90deg, var(--pepper) 0 44px, var(--cream) 44px 50px, var(--indigo) 50px 78px, var(--cream) 78px 84px, var(--sun) 84px 124px, var(--ink) 124px 130px, var(--c-leaf) 130px 166px, var(--ink) 166px 172px, var(--sun) 172px 184px, var(--ink) 184px 190px); }
+.cloth { height: 34px; background: url(art/grain.webp) 0 0 / 220px, repeating-linear-gradient(0deg, rgb(0 0 0 / .16) 0 1px, transparent 1px 4px), repeating-linear-gradient(90deg, var(--pepper) 0 44px, var(--cream) 44px 50px, var(--indigo) 50px 78px, var(--cream) 78px 84px, var(--sun) 84px 124px, var(--ink) 124px 130px, var(--burgundy) 130px 166px, var(--ink) 166px 172px, var(--sun) 172px 184px, var(--ink) 184px 190px); }
 
 /* photographs */
 .pic { overflow: hidden; border-radius: var(--round); aspect-ratio: var(--r, auto); background: var(--indigo); }
@@ -119,7 +120,7 @@ html:not(.js) .ticker__pause { display: none; }
 
 /* the opening of every other page */
 .hero__text { padding-block: clamp(52px, 7vw, 104px) clamp(40px, 5vw, 64px); text-align: center; }
-.hero__text h1 { max-width: 15em; margin-inline: auto; color: var(--green); }
+.hero__text h1 { max-width: 15em; margin-inline: auto; color: var(--burgundy); }
 .hero__text .lead { max-width: 620px; margin: 24px auto 30px; }
 .hero__cloth { position: relative; padding-bottom: clamp(36px, 5vw, 72px); }
 .hero__cloth::before { content: ""; position: absolute; inset: 45% 0 0; background: url(art/grain.webp) 0 0 / 220px, var(--indigo) url(art/adire.webp) 50% 0 / 480px; }
@@ -132,7 +133,7 @@ html:not(.js) .ticker__pause { display: none; }
 .visit .stack > * + * { margin-top: 22px; }
 .hours > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 20px; padding: 6px 0; }
 .hours dt { font-weight: 800; }
-.facts > div { display: flex; justify-content: space-between; gap: 20px; padding: 12px 0; border-top: 2px dashed rgb(20 38 31 / .28); }
+.facts > div { display: flex; justify-content: space-between; gap: 20px; padding: 12px 0; border-top: 2px dashed rgb(53 16 27 / .28); }
 .facts dt { font-weight: 800; } .facts dd { text-align: right; }
 
 /* the reading list */
@@ -188,9 +189,9 @@ html:not(.js) .ticker__pause { display: none; }
 @media (min-width: 900px) { .join { grid-template-columns: 1.15fr 1fr; } .join .pic { position: relative; } .join .pic img { position: absolute; inset: 0; } }
 @media (max-width: 899px) { .join .pic { aspect-ratio: 3 / 2; } }
 .field label { display: block; margin-bottom: 6px; font-weight: 700; }
-.field input, .field textarea { display: block; width: 100%; min-height: 54px; padding: 13px 18px; border: 2px solid #6e7a6d; border-radius: 16px; background: #fff; color: var(--ink); font: 400 17px/1.45 var(--text); }
+.field input, .field textarea { display: block; width: 100%; min-height: 54px; padding: 13px 18px; border: 2px solid #7d6a68; border-radius: 16px; background: #fff; color: var(--ink); font: 400 17px/1.45 var(--text); }
 .field textarea { resize: vertical; }
-.field input:focus-visible, .field textarea:focus-visible { border-color: var(--green); outline: 3px solid var(--sun); outline-offset: 0; border-radius: 16px; }
+.field input:focus-visible, .field textarea:focus-visible { border-color: var(--burgundy); outline: 3px solid var(--sun); outline-offset: 0; border-radius: 16px; }
 .field [aria-invalid="true"] { border-color: var(--pepper-ink); }
 .field__error { margin-top: 6px; color: var(--pepper-ink); font-weight: 600; font-size: 16px; }
 .form__status { min-height: 1.6em; font-weight: 700; }

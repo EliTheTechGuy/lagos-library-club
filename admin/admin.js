@@ -93,7 +93,7 @@ function renderSignIn(message) {
 
 // ---------------------------------------------------------------- shell
 const NAV = [
-  ['Content', [['events', 'Events', 'var(--leaf)'], ['posts', 'Posts', 'var(--clay)'], ['reading', 'Reading list', 'var(--gold)'], ['photos', 'Photos', 'var(--cyan)']]],
+  ['Content', [['events', 'Events', 'var(--pink)'], ['posts', 'Posts', 'var(--clay)'], ['reading', 'Reading list', 'var(--gold)'], ['photos', 'Photos', 'var(--cyan)']]],
   ['Club', [['members', 'Members', 'var(--cream)'], ['newsletter', 'Send an email', 'var(--cream)'], ['emails', 'Email templates', 'var(--cream)']]],
   ['Page text', [['page:home', 'Home'], ['page:about', 'About'], ['page:events', 'Events page'], ['page:pages', 'Pages (posts) page'], ['page:contact', 'Contact'], ['club', 'Club details & footer']]],
 ];
