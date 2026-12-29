@@ -4,7 +4,7 @@
 :root {
   --paper: #fae9be; --ink: #14261f; --green: #0b4a33; --sun: #fdb515; --pepper: #df4327; --pepper-ink: #a82b14;
   --indigo: #1d2462; --cream: #fff6dd;
-  --c-leaf: #1a936f; --c-cyan: #00d9ff; --c-gold: #ffc800; --c-clay: #bc5225;
+  --burgundy: #7d1a33; --c-leaf: #1a936f; --c-cyan: #00d9ff; --c-gold: #ffc800; --c-clay: #bc5225;
   --sign: "Noto Serif Display", "Hanken Grotesk", serif;
   --text: "Hanken Grotesk", system-ui, sans-serif;
   --gutter: max(20px, 4vw, env(safe-area-inset-left), env(safe-area-inset-right));
@@ -85,7 +85,7 @@ html:not(.js) .ticker__pause { display: none; }
 
 /* home: the poster */
 .poster { overflow: clip; padding-top: clamp(28px, 3.4vw, 52px); }
-.poster__name { display: flex; letter-spacing: 0; justify-content: center; gap: .22em; font: 600 9vw/.92 var(--sign); text-transform: uppercase; color: var(--green); white-space: nowrap; position: relative; }
+.poster__name { display: flex; letter-spacing: 0; justify-content: center; gap: .22em; font: 600 9vw/.92 var(--sign); text-transform: uppercase; color: var(--burgundy); white-space: nowrap; position: relative; }
 .poster__art { position: relative; margin-top: clamp(-40px, -2vw, -12px); height: clamp(340px, 41.25vw, 760px); background: linear-gradient(var(--ink), var(--ink)) bottom / 100% 5% no-repeat; }
 .poster__art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; }
 .poster__bus { position: absolute; inset: 0; animation: arrive 1.7s cubic-bezier(.16, .84, .3, 1) backwards; }
@@ -164,13 +164,13 @@ html:not(.js) .ticker__pause { display: none; }
 @media (min-width: 560px) { .points { grid-template-columns: 1fr 1fr; } }
 
 /* events */
-.kind--meeting { --k: var(--c-leaf); } .kind--circle { --k: var(--c-cyan); } .kind--swap { --k: var(--c-gold); } .kind--author { --k: var(--c-clay); }
+.kind--meeting { --k: var(--burgundy); } .kind--circle { --k: var(--c-cyan); } .kind--swap { --k: var(--c-gold); } .kind--author { --k: var(--c-clay); }
 .events { display: grid; gap: 18px; }
 .event { display: grid; grid-template-columns: 148px 1fr auto; align-items: center; gap: 8px 32px; padding: 16px 32px 16px 16px; background: #fffdf6; border-radius: var(--round); }
 .event > div { min-width: 0; overflow-wrap: anywhere; }
 .event h3 { font: 600 clamp(24px, 2.6vw, 32px)/1.1 var(--sign); text-transform: uppercase; letter-spacing: .02em; margin-bottom: 6px; }
 .stamp { display: grid; justify-items: center; align-content: center; min-height: 132px; border-radius: calc(var(--round) - 14px); background: url(art/grain.webp) 0 0 / 220px, var(--k); font-weight: 800; font-size: 16px; line-height: 1.2; outline: 2px dashed var(--ink); outline-offset: -8px; }
-.kind--meeting .stamp { --k: #0f6b50; color: #fff; outline-color: #fff; } /* a deeper leaf, so white reads clearly */
+.kind--meeting .stamp { color: #fff; outline-color: #fff; }
 .stamp b { font: 600 50px/1.05 var(--sign); text-transform: uppercase; }
 .event__meta { display: grid; justify-items: end; gap: 8px; }
 .event__meta b { font-size: 22px; line-height: 1.2; font-variant-numeric: tabular-nums; }
@@ -178,6 +178,7 @@ html:not(.js) .ticker__pause { display: none; }
 @media (max-width: 699px) { .event { grid-template-columns: 104px 1fr; gap: 10px 18px; padding: 12px 16px 12px 12px; } .stamp { grid-row: span 2; min-height: 124px; height: 100%; } .stamp b { font-size: 38px; } .stamp { font-size: 14px; } .event__meta { display: flex; flex-wrap: wrap; align-items: center; } .event__meta b { font-size: 18px; } .event > div { align-self: end; } }
 .kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 20px; }
 .kinds li { padding: 36px 26px 34px; border-radius: var(--round); background: url(art/grain.webp) 0 0 / 220px, var(--k); color: var(--ink); }
+.kinds .kind--meeting { color: #fff; }
 .kinds .kind--author { background-color: #a94820; color: #fff; } .kinds h3 { font: 600 29px/1.08 var(--sign); text-transform: uppercase; letter-spacing: .02em; margin-bottom: 12px; }
 
 /* contact */
@@ -228,6 +229,7 @@ html:not(.js) .ticker__pause { display: none; }
 .footer nav { display: grid; grid-template-columns: repeat(2, auto); gap: 2px 32px; align-content: start; justify-content: start; }
 .footer nav a { padding: 6px 0; font-weight: 600; }
 .footer__word { font: 600 clamp(26px, 8.6vw, 104px)/1 var(--sign); text-transform: uppercase; text-align: center; white-space: nowrap; color: var(--sun); padding-block: 24px 18px; }
+.small { font-size: 16px; }
 .footer__legal { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; font-size: 16px; }
 
 @media (prefers-reduced-motion: reduce) {
