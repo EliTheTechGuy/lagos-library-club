@@ -119,7 +119,8 @@ artwork in `assets/art/` (all drawn for the club; the source is `tools/art/draw.
 | Danfo yellow | `#FDB515` | The moving strip, yellow bands, footer lettering |
 | Indigo | `#1D2462` | Adire bands |
 | Pepper | `#DF4327` | Small accents, the sun |
-| Leaf, cyan, gold, clay | `#1A936F` `#00D9FF` `#FFC800` `#BC5225` | The four kinds of event, and the logo |
+| Burgundy, cyan, gold, clay | `#7D1A33` `#00D9FF` `#FFC800` `#BC5225` | The four kinds of event; burgundy is also the home page title |
+| Leaf | `#1A936F` | The logo, with cyan, gold and clay |
 
 Lettering is Noto Serif Display (condensed, set in capitals), which covers Yoruba letters, tone marks and ₦.
 Text is Hanken Grotesk. Both are free and load from Google Fonts.
@@ -134,7 +135,7 @@ previews, structured data for the club and each post, `sitemap.xml` and `robots.
 
 ## Still to do before launch
 
-- **Photos** are licensed stand-ins from Wikimedia Commons (credited in `credits.html`). Replace them with photos of your own meetings.
+- **Photos** are licensed stand-ins from Wikimedia Commons (credited in `credits.html`, linked from the About page; the CC BY licences need that credit). Replace them with photos of your own meetings.
 - **Event dates, book schedule, meeting times and "free to join"** are placeholders.
 - **Posts on Pages** in `content/posts.json` are examples. Replace them with the club's own writing.
 - **Contact form** sends to `hello@lagoslibraryclub.example`. Swap in the club's real email or a form service.
