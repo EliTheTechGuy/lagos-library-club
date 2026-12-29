@@ -107,19 +107,26 @@ Open http://127.0.0.1:47824/admin/ . This version saves straight into this folde
 review the changes with `git diff` before committing them. Sign-ups go to `.members.local.json` (ignored by git)
 and emails are printed in the terminal instead of being sent.
 
-## Colours
+## Look
+
+Paper, adire cloth, danfo yellow and lagoon indigo. Styles are in `assets/site.css`, behaviour in `assets/site.js`,
+artwork in `assets/art/` (all drawn for the club; the source is `tools/art/draw.mjs`).
 
 | Name | Hex | Used for |
 |---|---|---|
-| Cyan | `#00D9FF` | Reading circle events, logo |
-| Sun | `#FCD757` | Footer band, cream panels, logo |
-| Clay | `#BC5225` | Buttons and links, author evenings, logo |
-| Leaf | `#1A936F` | Monthly meetings, logo |
-| Gold | `#FFC800` | Book swaps, logo |
+| Paper | `#FAE9BE` | Page background, with the paper texture |
+| Green | `#0B4A33` | Header, footer, buttons, big lettering |
+| Danfo yellow | `#FDB515` | The moving strip, yellow bands, footer lettering |
+| Indigo | `#1D2462` | Adire bands |
+| Pepper | `#DF4327` | Small accents, the sun |
+| Leaf, cyan, gold, clay | `#1A936F` `#00D9FF` `#FFC800` `#BC5225` | The four kinds of event, and the logo |
+
+Lettering is Danfo, a typeface drawn from the vinyl lettering on Lagos buses. Text is Hanken Grotesk. Both load from
+Google Fonts.
 
 ## Still to do before launch
 
 - **Photos** are licensed stand-ins from Wikimedia Commons (credited in `credits.html`). Replace them with photos of your own meetings.
-- **Event dates, book schedule, meeting times and "free to join"** are placeholders. Each one is marked `data-assumed` in the HTML.
+- **Event dates, book schedule, meeting times and "free to join"** are placeholders.
 - **Posts on Pages** in `content/posts.json` are examples. Replace them with the club's own writing.
 - **Contact form** sends to `hello@lagoslibraryclub.example`. Swap in the club's real email or a form service.
