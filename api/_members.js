@@ -61,7 +61,7 @@ async function redis(...cmd) {
 const localFile = () => join(env('LOCAL_REPO'), '.members.local.json');
 const readLocal = async () => JSON.parse(await readFile(localFile(), 'utf8').catch(() => '[]'));
 
-const fromRow = r => ({ id: String(r.id), created: r.created_at || r.created, name: r.name, email: r.email, book: r.book || '', message: r.message || '', unsubscribed: Boolean(r.unsubscribed) });
+const fromRow = r => ({ id: String(r.id), created: r.created_at || r.created, name: r.name || '', email: r.email, book: r.book || '', message: r.message || '', unsubscribed: Boolean(r.unsubscribed) });
 
 export async function listMembers() {
   const s = storeName();
@@ -89,6 +89,42 @@ export async function addMember(m) {
   else if (s === 'local') await writeFile(localFile(), JSON.stringify([full, ...(await readLocal())], null, 2));
   else throw new Error('no storage');
   return full;
+}
+
+// Adds a list of people at once (the admin's "Add people from a spreadsheet"). Nobody is emailed.
+// Anyone whose email is already on the list is left as they are. Returns how many were added and skipped.
+const EMAIL_RE = /^[^@\s<>"]{1,64}@[^@\s<>"]{1,190}\.[^@\s<>".]{2,}$/;
+export async function importMembers(people) {
+  if (!Array.isArray(people) || !people.length) throw new HttpError(400, 'There was nobody in that file to add.');
+  if (people.length > 5000) throw new HttpError(400, 'That file has more than 5,000 people. Split it into smaller files.');
+  const have = new Set((await listMembers()).map(m => m.email.toLowerCase()));
+  const rows = [], skipped = { already: 0, bad: 0 };
+  for (const p of people) {
+    const email = String(p?.email || '').trim().toLowerCase();
+    if (!EMAIL_RE.test(email)) { skipped.bad++; continue; }
+    if (have.has(email)) { skipped.already++; continue; }
+    have.add(email);
+    const when = new Date(p.created);
+    rows.push({
+      name: String(p.name || '').replace(/\s+/g, ' ').trim().slice(0, 120),
+      email,
+      book: String(p.book || '').trim().slice(0, 200),
+      message: String(p.message || '').trim().slice(0, 2000),
+      created_at: isNaN(when) || when > new Date() ? new Date().toISOString() : when.toISOString(),
+    });
+  }
+  const s = storeName();
+  if (rows.length) {
+    if (s === 'supabase') {
+      for (let i = 0; i < rows.length; i += 500) await supaFetch('members', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(rows.slice(i, i + 500)) });
+    } else {
+      const full = rows.map(({ created_at, ...r }) => ({ id: randomUUID(), created: created_at, ...r }));
+      if (s === 'upstash') for (let i = 0; i < full.length; i += 200) await redis('HSET', 'members', ...full.slice(i, i + 200).flatMap(m => [m.id, JSON.stringify(m)]));
+      else if (s === 'local') await writeFile(localFile(), JSON.stringify([...full, ...(await readLocal())], null, 2));
+      else throw new HttpError(500, 'The members list is not connected to storage yet.');
+    }
+  }
+  return { added: rows.length, ...skipped };
 }
 
 export async function removeMember(id) {

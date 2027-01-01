@@ -350,6 +350,46 @@ function emailsView() {
     h('div', { class: 'email-split__preview' }, h('div', { class: 'toolbar-row' }, tabBtns), h('p', { class: 'hint' }, 'Preview with a made-up member, Chioma.'), pv.frame));
 }
 const csvCell = v => /[",\n]/.test(v = String(v ?? '')) ? `"${v.replace(/"/g, '""')}"` : v;
+// ---- adding people from a spreadsheet (a CSV file, e.g. a Mailchimp "audience export")
+function parseCsv(text) {
+  const rows = []; let row = [], cell = '', q = false;
+  text = text.replace(/^\uFEFF/, '');
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { row.push(cell); cell = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+    else cell += c;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter(r => r.some(v => v.trim()));
+}
+// "ogechi" -> "Ogechi", "  Layo " -> "Layo"; names someone typed with capitals are kept as they are
+const tidyName = v => String(v || '').replace(/\s+/g, ' ').trim().replace(/(^|[\s-])([a-z])(?=[a-z]*(?:[\s-]|$))/g, (m, a, b) => a + b.toUpperCase());
+// US dates as Mailchimp writes them (9/4/2025 6:53), or anything the browser can read
+function csvDate(v) {
+  const m = String(v || '').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/);
+  const d = m ? new Date(Date.UTC(+m[3], m[1] - 1, +m[2], +(m[4] || 12), +(m[5] || 0))) : new Date(v);
+  return v && !isNaN(d) ? d.toISOString() : '';
+}
+function peopleFromCsv(text) {
+  const [head = [], ...rows] = parseCsv(text);
+  const col = (...names) => head.findIndex(x => names.includes(x.trim().toLowerCase()));
+  const email = col('email address', 'email', 'e-mail', 'email_address');
+  if (email < 0) throw new Error('That file has no column called “Email” or “Email Address”.');
+  const name = col('name', 'full name'), first = col('first name', 'fname', 'first'), last = col('last name', 'lname', 'last');
+  const when = [col('optin_time'), col('date_added'), col('signed up', 'created', 'date')].find(i => i >= 0) ?? -1;
+  const book = col('a book they loved', 'book'), message = col('message');
+  const unsub = col('unsub_time');
+  const at = (r, i) => (i >= 0 ? r[i] || '' : '');
+  return rows.filter(r => !at(r, unsub).trim()).map(r => ({
+    email: at(r, email).trim(),
+    name: tidyName(name >= 0 ? at(r, name) : `${at(r, first)} ${at(r, last)}`),
+    created: csvDate(at(r, when)),
+    book: at(r, book), message: at(r, message),
+  })).filter(p => p.email);
+}
 function membersView() {
   const box = h('div', {}, h('p', { class: 'hint' }, 'Loading the members list…'));
   const fmt = d => (d ? new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
@@ -362,10 +402,28 @@ function membersView() {
       const a = h('a', { href: URL.createObjectURL(new Blob(['﻿' + rows.map(r => r.map(csvCell).join(',')).join('\r\n')], { type: 'text/csv' })), download: `lagos-library-club-members-${today()}.csv` });
       document.body.append(a); a.click(); a.remove();
     };
+    const pick = h('input', { type: 'file', accept: '.csv,text/csv', hidden: true, onchange: async e => {
+      const f = e.target.files[0]; e.target.value = '';
+      if (!f) return;
+      let people;
+      try { people = peopleFromCsv(await f.text()); } catch (x) { return toast(x.message, true); }
+      const have = new Set(members.map(m => m.email.toLowerCase()));
+      const fresh = new Set(people.map(p => p.email.toLowerCase()).filter(e => !have.has(e)));
+      if (!fresh.size) return toast(people.length ? 'Everyone in that file is already on the members list.' : 'There was nobody in that file to add.', !people.length);
+      const already = people.length - fresh.size;
+      if (!(await ask(`Add ${fresh.size} ${fresh.size === 1 ? 'person' : 'people'} to the members list?`,
+        `Found ${people.length} in “${f.name}”.${already ? ` ${already === 1 ? '1 of them is' : `${already} of them are`} already on the list and ${already === 1 ? 'stays' : 'stay'} as they are.` : ''} Only names, emails and sign-up dates are added. Nobody is emailed now, but they will get your newsletters.`, 'Add them'))) return;
+      try {
+        const r = await api('/api/members', { method: 'POST', body: { people } });
+        toast(`Added ${r.added} ${r.added === 1 ? 'person' : 'people'} to the members list.`);
+        box.replaceChildren(h('p', { class: 'hint' }, 'Loading the members list…'));
+        draw(await api('/api/members'));
+      } catch (x) { if (x.message !== 'signed out') toast(x.message, true); }
+    } });
     const copy = async () => { await navigator.clipboard.writeText(members.map(m => m.email).join(', ')); toast(`Copied ${members.length} email address${members.length === 1 ? '' : 'es'}.`); };
     const remove = async m => {
-      if (!(await ask(`Remove ${m.name}?`, 'They are taken off the members list straight away. This cannot be undone.', 'Remove', true))) return;
-      try { await api(`/api/members?id=${encodeURIComponent(m.id)}`, { method: 'DELETE' }); members.splice(members.indexOf(m), 1); draw({ setup, members }); toast(`${m.name} was removed.`); }
+      if (!(await ask(`Remove ${m.name || m.email}?`, 'They are taken off the members list straight away. This cannot be undone.', 'Remove', true))) return;
+      try { await api(`/api/members?id=${encodeURIComponent(m.id)}`, { method: 'DELETE' }); members.splice(members.indexOf(m), 1); draw({ setup, members }); toast(`${m.name || m.email} was removed.`); }
       catch (x) { toast(x.message, true); }
     };
     const toggle = async m => {
@@ -374,21 +432,22 @@ function membersView() {
     };
     box.replaceChildren(
       ...warn.map(w => h('p', { class: 'notice' }, w)),
-      h('p', { class: 'hint' }, `Everyone who filled in the Join form, newest first. Changes here happen straight away. You don’t need to press Publish.`),
+      h('p', { class: 'hint' }, `Everyone who filled in the Join form or was added from a spreadsheet, newest first. Changes here happen straight away. You don’t need to press Publish.`),
       h('div', { class: 'toolbar-row' },
         h('b', {}, `${members.length} member${members.length === 1 ? '' : 's'}`),
         members.length ? h('button', { class: 'btn', type: 'button', onclick: download }, 'Download as spreadsheet') : null,
-        members.length ? h('button', { class: 'btn', type: 'button', onclick: copy }, 'Copy all email addresses') : null),
+        members.length ? h('button', { class: 'btn', type: 'button', onclick: copy }, 'Copy all email addresses') : null,
+        setup.storage ? h('button', { class: 'btn', type: 'button', title: 'Add everyone in a CSV file, such as a Mailchimp export. Nobody is emailed.', onclick: () => pick.click() }, 'Add people from a spreadsheet') : null, pick),
       members.length ? h('div', { class: 'list' }, members.map(m => h('div', { class: 'item item--member' },
         h('div', { class: 'item__when' }, h('span', {}, fmt(m.created))),
         h('div', {},
-          h('div', { class: 'item__title' }, m.name, ' · ', h('a', { href: `mailto:${m.email}` }, m.email),
+          h('div', { class: 'item__title' }, m.name || h('i', {}, 'No name'), ' · ', h('a', { href: `mailto:${m.email}` }, m.email),
             m.unsubscribed ? [' ', h('span', { class: 'tag tag--draft' }, 'No newsletters')] : null),
           m.book && h('div', { class: 'item__meta' }, 'A book they loved: ', m.book),
           m.message && h('div', { class: 'item__meta', style: 'white-space: pre-line; margin-top: 4px' }, m.message)),
         h('div', { class: 'row__tools' },
           h('button', { class: 'btn btn--small', type: 'button', title: m.unsubscribed ? 'Send them newsletters again' : 'Stop sending them newsletters', onclick: () => toggle(m) }, m.unsubscribed ? 'Resume emails' : 'Stop emails'),
-          iconBtn('del', `Remove ${m.name}`, () => remove(m))))))
+          iconBtn('del', `Remove ${m.name || m.email}`, () => remove(m))))))
         : h('div', { class: 'empty' }, 'No sign-ups yet. When someone fills in the Join form on the Contact page, they show up here.'));
   };
   api('/api/members').then(draw).catch(x => { if (x.message !== 'signed out') box.replaceChildren(h('p', { class: 'notice' }, x.message)); });

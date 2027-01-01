@@ -48,6 +48,11 @@ copied as a list of email addresses. Each sign-up also sends two emails through 
 (Club details & footer, replies go to the new member) and a welcome email to the new member (text editable on the
 Members page, replies go to the club email). The same address signing up twice gets no second round of emails.
 
+**Add people from a spreadsheet** (on the Members page) adds everyone in a CSV file at once, such as a Mailchimp
+audience export. It reads the email, name (or first and last name) and sign-up date columns, skips anyone already
+on the list or unsubscribed in the file, and emails nobody. Other columns (phone, address, birthday) are not kept.
+Never commit such a file: it holds members' personal details and this repo is public.
+
 **Storage: pick one.**
 
 - **Supabase** (recommended). Vercel → the project → Storage (or Integrations) → Supabase → create a free
