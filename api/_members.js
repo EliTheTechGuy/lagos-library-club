@@ -158,33 +158,37 @@ export async function unsubscribe(id, value = true) {
 
 // ---------------------------------------------------------------- email (Resend)
 
-export async function sendEmail({ to, subject, text, html, replyTo }) {
+export async function sendEmail({ to, subject, text, html, replyTo, headers }) {
   if (!emailReady()) return { skipped: true };
   if (env('LOCAL_REPO') && !env('RESEND_SEND_LOCALLY')) { console.log(`[email to ${to}] ${subject}\n${text}\n`); return { local: true }; }
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${env('RESEND_API_KEY')}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: env('RESEND_FROM'), to: [to], subject, text, html, ...(replyTo ? { reply_to: replyTo } : {}) }),
+    body: JSON.stringify({ from: env('RESEND_FROM'), to: [to], subject, text, html, ...(replyTo ? { reply_to: replyTo } : {}), ...(headers ? { headers } : {}) }),
   });
   if (!r.ok) throw new Error(`Resend said ${r.status}: ${(await r.text()).slice(0, 300)}`);
   return r.json();
 }
 
-export function signupEmails(site, m) {
+// base: the site's address (https://…), for the welcome email's unsubscribe link once the member has an id
+export const unsubLink = (base, id) => `${base}/api/unsubscribe?id=${encodeURIComponent(id)}`;
+const unsubHeaders = unsub => ({ 'List-Unsubscribe': `<${unsub}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' });
+export function signupEmails(site, m, base) {
+  const unsub = m.id && base ? unsubLink(base, m.id) : '';
   return {
     toClub: { to: site.club.contactEmail, replyTo: m.email, ...clubNote(site, m) },
-    toMember: { to: m.email, replyTo: site.club.contactEmail, ...welcomeEmail(site, m) },
+    toMember: { to: m.email, replyTo: site.club.contactEmail, ...welcomeEmail(site, m, unsub), ...(unsub ? { headers: unsubHeaders(unsub) } : {}) },
   };
 }
 
 // ---------------------------------------------------------------- newsletters
 // links like "events.html" in the editor become full addresses, since an email has no page to be relative to
 export function newsletterEmail(site, n, m, base, replyTo) {
-  const unsub = `${base}/api/unsubscribe?id=${encodeURIComponent(m.id)}`;
+  const unsub = unsubLink(base, m.id);
   return {
     from: env('RESEND_FROM'), to: [m.email], ...newsletter(site, n, m, unsub),
     ...(replyTo ? { reply_to: replyTo } : {}),
-    headers: { 'List-Unsubscribe': `<${unsub}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
+    headers: unsubHeaders(unsub),
   };
 }
 
