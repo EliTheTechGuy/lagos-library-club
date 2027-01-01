@@ -82,7 +82,9 @@ export const meetingRows = site => [...site.club.meetingTimes.map(t => [t.label,
 
 // ---------------------------------------------------------------- the three emails
 // Every editable word lives in site.json: signup.* (welcome email) and emails.tagline (footer line).
-const fill = (t, m) => String(t || '').replace(/\{(name|firstName|email|book)\}/g, (_, k) => (k === 'firstName' ? m.name.split(/\s+/)[0] : m[k] || ''));
+// the first word of their name; "friend" for the few people who never gave one
+export const firstName = m => String(m.name || '').trim().split(/\s+/)[0] || 'friend';
+const fill = (t, m) => String(t || '').replace(/\{(name|firstName|email|book)\}/g, (_, k) => (k === 'firstName' ? firstName(m) : k === 'name' ? m.name || firstName(m) : m[k] || ''));
 const link = href => (/^(https?:|mailto:)/.test(href) ? href : `${SITE}/${String(href || '').replace(/^\//, '')}`);
 export const WELCOME_DEFAULTS = {
   confirmSubject: 'Welcome to the Lagos Library Club, {firstName}',
@@ -113,7 +115,7 @@ export function welcomeEmail(site, m) {
 }
 
 export function clubNote(site, m) {
-  const first = m.name.split(/\s+/)[0];
+  const first = firstName(m);
   const rows = [['Name', m.name], ['Email', m.email], ['A book they loved', m.book], ['Message', m.message]];
   return {
     subject: `New sign-up: ${m.name}`,
@@ -138,8 +140,8 @@ const htmlToText = html => String(html).replace(/<a [^>]*href="([^"]+)"[^>]*>(.*
 
 // n: {subject, title?, photo?: {photo, alt}, html}; html comes from the admin's editor (already cleaned)
 export function newsletter(site, n, m, unsub) {
-  const first = m.name.split(/\s+/)[0];
-  const body = styleHtml(n.html).replace(/\{firstName\}/g, esc(first)).replace(/\{name\}/g, esc(m.name));
+  const first = firstName(m);
+  const body = styleHtml(n.html).replace(/\{firstName\}/g, esc(first)).replace(/\{name\}/g, esc(m.name || first));
   const subject = String(n.subject).replace(/\{firstName\}/g, first);
   const title = n.title ? String(n.title).replace(/\{firstName\}/g, first) : '';
   return {
