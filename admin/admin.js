@@ -340,7 +340,7 @@ function emailPreview(make) {
 }
 const SAMPLE = { id: 'sample', name: 'Chioma Eze', email: 'chioma@example.com', book: 'Stay With Me', message: 'I love long novels and just moved to Yaba.' };
 function emailsView() {
-  const tabs = [['Welcome email', () => welcomeEmail(state.content.site, SAMPLE).html], ['Sign-up note to the club', () => clubNote(state.content.site, SAMPLE).html]];
+  const tabs = [['Welcome email', () => welcomeEmail(state.content.site, SAMPLE, '#').html], ['Sign-up note to the club', () => clubNote(state.content.site, SAMPLE).html]];
   let cur = 0;
   const pv = emailPreview(() => tabs[cur][1]());
   const tabBtns = tabs.map(([l], i) => h('button', { class: `btn btn--small${i === cur ? ' btn--primary' : ''}`, type: 'button', onclick: () => { cur = i; tabBtns.forEach((b, k) => b.classList.toggle('btn--primary', k === i)); pv.draw(); } }, l));

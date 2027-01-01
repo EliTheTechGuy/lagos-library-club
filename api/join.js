@@ -31,13 +31,14 @@ export default async function join(req, res) {
     if (store) {
       try {
         again = Boolean(await findByEmail(m.email));
-        if (!again) { await addMember(m); }
+        if (!again) m.id = (await addMember(m)).id;
         kept = true;
       } catch (e) { console.error('join: storage', e); }
     }
     // the same address twice gets no second round of emails (stops the form being used to send mail to strangers)
     if (again) return send(res, 200, { ok: true });
-    const mail = signupEmails(await siteSettings(), m);
+    const host = req.headers['x-forwarded-host'] || req.headers.host;
+    const mail = signupEmails(await siteSettings(), m, host ? `https://${host}` : '');
     let clubOk = false;
     try { clubOk = !(await sendEmail(mail.toClub)).skipped; } catch (e) { console.error('join: email to club', e); }
     // nothing kept and nobody told: say so, and send no welcome, so a retry doesn't welcome them twice
