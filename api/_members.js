@@ -49,7 +49,8 @@ async function supaFetch(path, opts = {}) {
   const auth = key.startsWith('eyJ') ? { Authorization: `Bearer ${key}` } : {};
   const r = await fetch(`${url}/rest/v1/${path}`, { ...opts, headers: { apikey: key, ...auth, 'Content-Type': 'application/json', ...(opts.headers || {}) } });
   if (!r.ok) throw new Error(`Supabase said ${r.status}: ${(await r.text()).slice(0, 300)}`);
-  return r.status === 204 ? null : r.json();
+  const t = await r.text(); // "Prefer: return=minimal" answers 201 with an empty body
+  return t ? JSON.parse(t) : null;
 }
 async function redis(...cmd) {
   const { url, token } = upstash();
