@@ -393,7 +393,7 @@ function peopleFromCsv(text) {
 function membersView() {
   const box = h('div', {}, h('p', { class: 'hint' }, 'Loading the members list…'));
   const fmt = d => (d ? new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
-  let query = '';
+  let query = '', show = 'all', sortBy = 'joined', sortDir = -1; // kept while the list redraws
   const draw = ({ setup, members }) => {
     const warn = [];
     if (!setup.storage) warn.push('The members list is not connected to storage yet, so sign-ups are not being kept. Elisha can set this up (see “Members” in the README).');
@@ -435,8 +435,13 @@ function membersView() {
     const shown = h('span');
     const rows = () => {
       const q = query.trim().toLowerCase();
-      const list = q ? members.filter(m => `${m.name} ${m.email} ${m.book}`.toLowerCase().includes(q)) : members;
-      shown.textContent = q ? `${list.length} of ${members.length} shown` : '';
+      const key = { name: m => (m.name || m.email).toLowerCase(), joined: m => String(m.created || ''), news: m => (m.unsubscribed ? 1 : 0) }[sortBy];
+      const list = members
+        .filter(m => !q || `${m.name} ${m.email} ${m.book}`.toLowerCase().includes(q))
+        .filter(m => show === 'all' || (show === 'on' ? !m.unsubscribed : m.unsubscribed))
+        .sort((a, b) => { const x = key(a), y = key(b); return (x < y ? -1 : x > y ? 1 : 0) * sortDir || String(b.created).localeCompare(String(a.created)); });
+      shown.textContent = list.length !== members.length ? `${list.length} of ${members.length} shown` : '';
+      heads.forEach(([k, th]) => { th.setAttribute('aria-sort', k === sortBy ? (sortDir > 0 ? 'ascending' : 'descending') : 'none'); th.querySelector('.arrow').textContent = k === sortBy ? (sortDir > 0 ? ' ↑' : ' ↓') : ''; });
       body.replaceChildren(...(list.length ? list.map(m => h('tr', { class: m.unsubscribed ? 'is-off' : '' },
         h('td', {}, h('b', {}, m.name || h('i', {}, 'No name')),
           m.book && h('div', { class: 'member-extra' }, 'Loved: ', m.book),
@@ -447,6 +452,15 @@ function membersView() {
         h('td', { class: 'member-del' }, iconBtn('del', `Remove ${m.name || m.email}`, () => remove(m)))))
         : [h('tr', {}, h('td', { colspan: 5, class: 'hint' }, `Nobody matches “${query.trim()}”.`))]));
     };
+    // click a heading to sort by it; click again to flip the order
+    const sortHead = (k, label, first) => {
+      const th = h('th', { class: 'sortable' }, h('button', { type: 'button', title: `Sort by ${label.toLowerCase()}`, onclick: () => { if (sortBy === k) sortDir = -sortDir; else { sortBy = k; sortDir = first; } rows(); } }, label, h('span', { class: 'arrow' })));
+      return [k, th];
+    };
+    const heads = [sortHead('name', 'Name', 1), sortHead('joined', 'Joined', -1), sortHead('news', 'Newsletters', 1)];
+    const filter = h('select', { 'aria-label': 'Show', onchange: e => { show = e.target.value; rows(); } },
+      h('option', { value: 'all' }, 'Everyone'), h('option', { value: 'on' }, 'Getting newsletters'), h('option', { value: 'off' }, 'Newsletters stopped'));
+    filter.value = show;
     const search = h('input', { type: 'search', placeholder: 'Search by name or email', 'aria-label': 'Search members', value: query, oninput: e => { query = e.target.value; rows(); } });
     rows();
     box.replaceChildren(
@@ -458,9 +472,9 @@ function membersView() {
         members.length ? h('button', { class: 'btn', type: 'button', onclick: copy }, 'Copy all email addresses') : null,
         setup.storage ? h('button', { class: 'btn', type: 'button', title: 'Add everyone in a CSV file, such as a Mailchimp export. Nobody is emailed.', onclick: () => pick.click() }, 'Add people from a spreadsheet') : null, pick),
       members.length ? h('div', {},
-        h('div', { class: 'member-search' }, search, h('span', { class: 'hint' }, shown)),
+        h('div', { class: 'member-search' }, search, filter, h('span', { class: 'hint' }, shown)),
         h('div', { class: 'member-table-wrap' }, h('table', { class: 'member-table' },
-          h('thead', {}, h('tr', {}, h('th', {}, 'Name'), h('th', {}, 'Email'), h('th', {}, 'Joined'), h('th', {}, 'Newsletters'), h('th', {}, h('span', { class: 'sr' }, 'Remove')))),
+          h('thead', {}, h('tr', {}, heads[0][1], h('th', {}, 'Email'), heads[1][1], heads[2][1], h('th', {}, h('span', { class: 'sr' }, 'Remove')))),
           body)))
         : h('div', { class: 'empty' }, 'No sign-ups yet. When someone fills in the Join form on the Contact page, they show up here.'));
   };
