@@ -43,7 +43,7 @@ export function storeName() {
 }
 export const emailReady = () => Boolean(env('RESEND_API_KEY') && env('RESEND_FROM'));
 
-async function supaFetch(path, opts = {}) {
+export async function supaFetch(path, opts = {}) {
   const { url, key } = supa();
   // new sb_secret_ keys go in apikey only; old service_role keys are JWTs and also go in Authorization
   const auth = key.startsWith('eyJ') ? { Authorization: `Bearer ${key}` } : {};

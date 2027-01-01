@@ -97,7 +97,38 @@ times box, button) and the line at the bottom of every email, with a live previe
 headings, links and lists, `{firstName}` for each person's first name), sends a test to the club email, then sends
 it to every member. Each member gets their own copy with a "Stop getting these emails" link (`/api/unsubscribe`)
 and a one-click unsubscribe header. The Members page shows who has stopped emails and can turn them back on.
-Mind Resend's plan limits: the free plan allows about 100 emails a day and 3,000 a month.
+
+**Daily batches.** Resend's free plan sends at most 100 emails a day (3,000 a month), so newsletters go out
+90 a day (`NEWSLETTER_DAILY_LIMIT`, leaving room for welcome emails). Send saves the newsletter and sends the
+first 90; a daily job (`crons` in `vercel.json`, about 14:00 UTC) sends the next 90 until everyone has it. Each
+person is recorded when sent to, so nobody gets it twice, and anyone who stops emails midway is skipped. The
+Send page shows progress and has a "Send today's batch now" button. One-time setup:
+
+1. Supabase → SQL Editor, run:
+
+   ```sql
+   create table public.newsletters (
+     id uuid primary key default gen_random_uuid(),
+     created_at timestamptz not null default now(),
+     subject text not null,
+     title text,
+     photo jsonb,
+     html text not null,
+     done boolean not null default false
+   );
+   create table public.newsletter_sends (
+     newsletter_id uuid not null references public.newsletters (id) on delete cascade,
+     member_id uuid not null references public.members (id) on delete cascade,
+     sent_at timestamptz not null default now(),
+     primary key (newsletter_id, member_id)
+   );
+   create index newsletter_sends_sent_at on public.newsletter_sends (sent_at);
+   alter table public.newsletters enable row level security;
+   alter table public.newsletter_sends enable row level security;
+   grant select, insert, update, delete on public.newsletters, public.newsletter_sends to service_role;
+   ```
+2. Vercel → Settings → Environment Variables (Production): `CRON_SECRET`, any long random text. Vercel sends it
+   with each daily run, and `/api/newsletter-cron` refuses calls without it. Redeploy once.
 
 Without storage the form still emails; without email it still keeps sign-ups; with neither it asks people to
 email instead.

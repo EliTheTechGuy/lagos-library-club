@@ -393,7 +393,7 @@ function peopleFromCsv(text) {
 function membersView() {
   const box = h('div', {}, h('p', { class: 'hint' }, 'Loading the members list…'));
   const fmt = d => (d ? new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
-  let query = '';
+  let query = '', show = 'all', sortBy = 'joined', sortDir = -1; // kept while the list redraws
   const draw = ({ setup, members }) => {
     const warn = [];
     if (!setup.storage) warn.push('The members list is not connected to storage yet, so sign-ups are not being kept. Elisha can set this up (see “Members” in the README).');
@@ -435,8 +435,13 @@ function membersView() {
     const shown = h('span');
     const rows = () => {
       const q = query.trim().toLowerCase();
-      const list = q ? members.filter(m => `${m.name} ${m.email} ${m.book}`.toLowerCase().includes(q)) : members;
-      shown.textContent = q ? `${list.length} of ${members.length} shown` : '';
+      const key = { name: m => (m.name || m.email).toLowerCase(), joined: m => String(m.created || ''), news: m => (m.unsubscribed ? 1 : 0) }[sortBy];
+      const list = members
+        .filter(m => !q || `${m.name} ${m.email} ${m.book}`.toLowerCase().includes(q))
+        .filter(m => show === 'all' || (show === 'on' ? !m.unsubscribed : m.unsubscribed))
+        .sort((a, b) => { const x = key(a), y = key(b); return (x < y ? -1 : x > y ? 1 : 0) * sortDir || String(b.created).localeCompare(String(a.created)); });
+      shown.textContent = list.length !== members.length ? `${list.length} of ${members.length} shown` : '';
+      heads.forEach(([k, th]) => { th.setAttribute('aria-sort', k === sortBy ? (sortDir > 0 ? 'ascending' : 'descending') : 'none'); th.querySelector('.arrow').textContent = k === sortBy ? (sortDir > 0 ? ' ↑' : ' ↓') : ''; });
       body.replaceChildren(...(list.length ? list.map(m => h('tr', { class: m.unsubscribed ? 'is-off' : '' },
         h('td', {}, h('b', {}, m.name || h('i', {}, 'No name')),
           m.book && h('div', { class: 'member-extra' }, 'Loved: ', m.book),
@@ -447,6 +452,15 @@ function membersView() {
         h('td', { class: 'member-del' }, iconBtn('del', `Remove ${m.name || m.email}`, () => remove(m)))))
         : [h('tr', {}, h('td', { colspan: 5, class: 'hint' }, `Nobody matches “${query.trim()}”.`))]));
     };
+    // click a heading to sort by it; click again to flip the order
+    const sortHead = (k, label, first) => {
+      const th = h('th', { class: 'sortable' }, h('button', { type: 'button', title: `Sort by ${label.toLowerCase()}`, onclick: () => { if (sortBy === k) sortDir = -sortDir; else { sortBy = k; sortDir = first; } rows(); } }, label, h('span', { class: 'arrow' })));
+      return [k, th];
+    };
+    const heads = [sortHead('name', 'Name', 1), sortHead('joined', 'Joined', -1), sortHead('news', 'Newsletters', 1)];
+    const filter = h('select', { 'aria-label': 'Show', onchange: e => { show = e.target.value; rows(); } },
+      h('option', { value: 'all' }, 'Everyone'), h('option', { value: 'on' }, 'Getting newsletters'), h('option', { value: 'off' }, 'Newsletters stopped'));
+    filter.value = show;
     const search = h('input', { type: 'search', placeholder: 'Search by name or email', 'aria-label': 'Search members', value: query, oninput: e => { query = e.target.value; rows(); } });
     rows();
     box.replaceChildren(
@@ -458,9 +472,9 @@ function membersView() {
         members.length ? h('button', { class: 'btn', type: 'button', onclick: copy }, 'Copy all email addresses') : null,
         setup.storage ? h('button', { class: 'btn', type: 'button', title: 'Add everyone in a CSV file, such as a Mailchimp export. Nobody is emailed.', onclick: () => pick.click() }, 'Add people from a spreadsheet') : null, pick),
       members.length ? h('div', {},
-        h('div', { class: 'member-search' }, search, h('span', { class: 'hint' }, shown)),
+        h('div', { class: 'member-search' }, search, filter, h('span', { class: 'hint' }, shown)),
         h('div', { class: 'member-table-wrap' }, h('table', { class: 'member-table' },
-          h('thead', {}, h('tr', {}, h('th', {}, 'Name'), h('th', {}, 'Email'), h('th', {}, 'Joined'), h('th', {}, 'Newsletters'), h('th', {}, h('span', { class: 'sr' }, 'Remove')))),
+          h('thead', {}, h('tr', {}, heads[0][1], h('th', {}, 'Email'), heads[1][1], heads[2][1], h('th', {}, h('span', { class: 'sr' }, 'Remove')))),
           body)))
         : h('div', { class: 'empty' }, 'No sign-ups yet. When someone fills in the Join form on the Contact page, they show up here.'));
   };
@@ -485,14 +499,33 @@ function newsletterView() {
   drawPic();
   const subject = h('input', { id: 'nl-subject', type: 'text', placeholder: 'December: our book and the next meeting', value: draft.subject, oninput: e => { draft.subject = e.target.value; save(); } });
   const who = h('p', { class: 'hint' }, 'Checking who will get it…');
-  let count = 0;
+  let count = 0, daily = 90, whoText = () => {};
+  // newsletters still going out, and the last few that finished
+  const going = h('div', {});
+  const drawGoing = ({ daily: d, newsletters }) => {
+    daily = d; whoText();
+    const fmt = x => new Date(x).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+    going.replaceChildren(...(newsletters.length ? [h('section', { class: 'card sending' }, h('h3', {}, 'Sent and sending'),
+      h('p', { class: 'hint' }, `Newsletters go out ${d} a day, because of the email service’s daily limit. The rest follow each morning, and nobody gets one twice.`),
+      h('ul', { class: 'sending__list' }, newsletters.map(n => h('li', {},
+        h('b', {}, n.subject), h('span', { class: 'hint' }, ` · ${fmt(n.created)} · `),
+        n.done ? h('span', { class: 'tag' }, `Sent to ${n.sent}`) : h('span', { class: 'tag tag--draft' }, `${n.sent} sent, ${n.left} to go`)))),
+      newsletters.some(n => !n.done) ? h('button', { class: 'btn btn--small', type: 'button', onclick: async e => {
+        e.target.disabled = true;
+        try { const r = await api('/api/newsletter', { method: 'POST', body: { resume: true } }); drawGoing(r); toast(r.error ? r.error : r.sent ? `Sent ${r.sent} more.` : 'Today’s allowance is used up. The rest go out tomorrow.', Boolean(r.error)); }
+        catch (x) { if (x.message !== 'signed out') toast(x.message, true); }
+        e.target.disabled = false;
+      } }, 'Send today’s batch now') : null)] : []));
+  };
+  api('/api/newsletter').then(drawGoing).catch(x => { if (x.message !== 'signed out') going.replaceChildren(h('p', { class: 'notice' }, x.message)); });
   const sendBtn = h('button', { class: 'btn btn--primary', type: 'button', disabled: true, onclick: () => send(false) }, 'Send to members');
   const testBtn = h('button', { class: 'btn', type: 'button', onclick: () => send(true) }, 'Send me a test');
   api('/api/members').then(({ setup, members }) => {
     count = members.filter(m => !m.unsubscribed).length;
     const off = members.length - count;
     if (!setup.email) { who.className = 'notice'; who.textContent = 'Email is not switched on yet, so nothing can be sent. Elisha can set this up (see the README).'; return; }
-    who.textContent = `It goes to ${count} member${count === 1 ? '' : 's'}${off ? ` (${off} asked not to get emails)` : ''}, each as their own email with a link to stop getting them.`;
+    whoText = () => { who.textContent = `It goes to ${count} member${count === 1 ? '' : 's'}${off ? ` (${off} asked not to get emails)` : ''}, each as their own email with a link to stop getting them${count > daily ? `, ${daily} a day` : ''}.`; };
+    whoText();
     sendBtn.textContent = `Send to ${count} member${count === 1 ? '' : 's'}`;
     sendBtn.disabled = !count;
   }).catch(x => { if (x.message !== 'signed out') { who.className = 'notice'; who.textContent = x.message; } });
@@ -500,14 +533,16 @@ function newsletterView() {
     draft.html = cleanBody(draft.html); save();
     if (!draft.subject.trim()) return toast('Write a subject first.', true);
     if (!draft.html) return toast('Write the email first.', true);
-    if (!test && !(await ask(`Send this to ${count} member${count === 1 ? '' : 's'}?`, `“${draft.subject.trim()}” goes out straight away and can’t be taken back. Sending yourself a test first is a good idea.`, 'Send now'))) return;
+    const days = Math.ceil(count / daily);
+    if (!test && !(await ask(`Send this to ${count} member${count === 1 ? '' : 's'}?`, `“${draft.subject.trim()}” can’t be taken back once it starts. ${days > 1 ? `It goes out ${daily} a day (the email service’s daily limit), so everyone has it in about ${days} days. Nobody gets it twice.` : 'It goes out straight away.'} Sending yourself a test first is a good idea.`, 'Send'))) return;
     const btn = test ? testBtn : sendBtn; const label = btn.textContent;
     btn.disabled = true; btn.textContent = 'Sending…';
     try {
       const r = await api('/api/newsletter', { method: 'POST', body: { subject: draft.subject, title: draft.title, photo: draft.photo, html: draft.html, test } });
       if (test) toast(`Test sent to ${r.to}. Check that inbox.`);
       else {
-        toast(`Sent to ${r.sent} member${r.sent === 1 ? '' : 's'}.`);
+        const mine = r.newsletters.find(x => x.id === r.id);
+        toast(r.error ? `Saved, but sending stopped: ${r.error} It tries again tomorrow.` : `Sent to ${r.sent} today.${mine?.left ? ` The other ${mine.left} go out over the next days.` : ''}`, Boolean(r.error));
         localStorage.removeItem(DRAFT_KEY); render(); return;
       }
     } catch (x) { if (x.message !== 'signed out') toast(x.message, true); }
@@ -524,7 +559,7 @@ function newsletterView() {
         richText(null, { get: () => draft.html, set: v => { draft.html = v; save(); } }, 'Email text'),
         h('small', {}, '{firstName} becomes each member’s first name, as in “Hi {firstName},”. Your draft is kept on this computer until you send it.')))),
     who,
-    h('div', { class: 'toolbar-row' }, testBtn, sendBtn)),
+    h('div', { class: 'toolbar-row' }, testBtn, sendBtn), going),
     h('div', { class: 'email-split__preview' }, h('p', { class: 'hint' }, 'Preview, as Chioma would see it.'), pv.frame)),
   ];
 }

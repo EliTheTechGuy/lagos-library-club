@@ -222,3 +222,10 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, .rte__area:fo
 .member-toggle.is-off { background: var(--sun); color: var(--ink); box-shadow: none; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 @media (max-width: 700px) { .member-table th:nth-child(3), .member-table td:nth-child(3) { display: none; } }
+.member-search select { width: auto; min-height: 44px; padding: 8px 14px; border: 2px solid var(--line-strong); border-radius: 99px; background: var(--panel); font: inherit; color: inherit; }
+.member-table th.sortable button { all: unset; cursor: pointer; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; }
+.member-table th.sortable button:hover, .member-table th[aria-sort="ascending"] button, .member-table th[aria-sort="descending"] button { color: var(--burgundy); }
+.member-table th.sortable button:focus-visible { outline: 3px solid var(--pepper); outline-offset: 2px; }
+.sending { margin-top: 20px; }
+.sending h3 { font-size: 20px; color: var(--burgundy); margin: 0 0 6px; }
+.sending__list { list-style: none; padding: 0; margin: 10px 0 14px; display: grid; gap: 8px; }

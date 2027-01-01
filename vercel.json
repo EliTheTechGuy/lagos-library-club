@@ -138,5 +138,11 @@
         }
       ]
     }
+  ],
+  "crons": [
+    {
+      "path": "/api/newsletter-cron",
+      "schedule": "0 14 * * *"
+    }
   ]
 }
