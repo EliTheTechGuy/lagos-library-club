@@ -410,7 +410,7 @@ function membersView() {
       try { people = peopleFromCsv(await f.text()); } catch (x) { return toast(x.message, true); }
       const have = new Set(members.map(m => m.email.toLowerCase()));
       const fresh = new Set(people.map(p => p.email.toLowerCase()).filter(e => !have.has(e)));
-      if (!fresh.size) return toast(people.length ? 'Everyone in that file is already on the members list.' : 'There was nobody in that file to add.', !people.length);
+      if (!fresh.size) return toast(people.length ? `All ${people.length} ${people.length === 1 ? 'person' : 'people'} in “${f.name}” ${people.length === 1 ? 'is' : 'are'} already on the members list. Is that the right file?` : `There was nobody to add in “${f.name}”.`, true);
       const already = people.length - fresh.size;
       if (!(await ask(`Add ${fresh.size} ${fresh.size === 1 ? 'person' : 'people'} to the members list?`,
         `Found ${people.length} in “${f.name}”.${already ? ` ${already === 1 ? '1 of them is' : `${already} of them are`} already on the list and ${already === 1 ? 'stays' : 'stay'} as they are.` : ''} Only names, emails and sign-up dates are added. Nobody is emailed now, but they will get your newsletters.`, 'Add them'))) return;
