@@ -393,12 +393,13 @@ function peopleFromCsv(text) {
 function membersView() {
   const box = h('div', {}, h('p', { class: 'hint' }, 'Loading the members list…'));
   const fmt = d => (d ? new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+  let query = '';
   const draw = ({ setup, members }) => {
     const warn = [];
     if (!setup.storage) warn.push('The members list is not connected to storage yet, so sign-ups are not being kept. Elisha can set this up (see “Members” in the README).');
     if (!setup.email) warn.push('Sign-up emails are not switched on yet, so nobody is emailed when someone joins.');
     const download = () => {
-      const rows = [['Name', 'Email', 'A book they loved', 'Message', 'Signed up'], ...members.map(m => [m.name, m.email, m.book, m.message, m.created])];
+      const rows = [['Name', 'Email', 'A book they loved', 'Message', 'Signed up', 'Newsletters'], ...members.map(m => [m.name, m.email, m.book, m.message, m.created, m.unsubscribed ? 'Stopped' : 'Yes'])];
       const a = h('a', { href: URL.createObjectURL(new Blob(['﻿' + rows.map(r => r.map(csvCell).join(',')).join('\r\n')], { type: 'text/csv' })), download: `lagos-library-club-members-${today()}.csv` });
       document.body.append(a); a.click(); a.remove();
     };
@@ -430,6 +431,24 @@ function membersView() {
       try { await api(`/api/members?id=${encodeURIComponent(m.id)}&newsletter=${m.unsubscribed ? 'on' : 'off'}`, { method: 'PATCH' }); m.unsubscribed = !m.unsubscribed; draw({ setup, members }); }
       catch (x) { toast(x.message, true); }
     };
+    const body = h('tbody');
+    const shown = h('span');
+    const rows = () => {
+      const q = query.trim().toLowerCase();
+      const list = q ? members.filter(m => `${m.name} ${m.email} ${m.book}`.toLowerCase().includes(q)) : members;
+      shown.textContent = q ? `${list.length} of ${members.length} shown` : '';
+      body.replaceChildren(...(list.length ? list.map(m => h('tr', { class: m.unsubscribed ? 'is-off' : '' },
+        h('td', {}, h('b', {}, m.name || h('i', {}, 'No name')),
+          m.book && h('div', { class: 'member-extra' }, 'Loved: ', m.book),
+          m.message && h('div', { class: 'member-extra', title: m.message }, m.message)),
+        h('td', {}, h('a', { href: `mailto:${m.email}` }, m.email)),
+        h('td', { class: 'member-when' }, fmt(m.created)),
+        h('td', {}, h('button', { class: `member-toggle${m.unsubscribed ? ' is-off' : ''}`, type: 'button', title: m.unsubscribed ? 'They don’t get newsletters. Click to send them again.' : 'They get newsletters. Click to stop.', onclick: () => toggle(m) }, m.unsubscribed ? 'Stopped' : 'Yes')),
+        h('td', { class: 'member-del' }, iconBtn('del', `Remove ${m.name || m.email}`, () => remove(m)))))
+        : [h('tr', {}, h('td', { colspan: 5, class: 'hint' }, `Nobody matches “${query.trim()}”.`))]));
+    };
+    const search = h('input', { type: 'search', placeholder: 'Search by name or email', 'aria-label': 'Search members', value: query, oninput: e => { query = e.target.value; rows(); } });
+    rows();
     box.replaceChildren(
       ...warn.map(w => h('p', { class: 'notice' }, w)),
       h('p', { class: 'hint' }, `Everyone who filled in the Join form or was added from a spreadsheet, newest first. Changes here happen straight away. You don’t need to press Publish.`),
@@ -438,16 +457,11 @@ function membersView() {
         members.length ? h('button', { class: 'btn', type: 'button', onclick: download }, 'Download as spreadsheet') : null,
         members.length ? h('button', { class: 'btn', type: 'button', onclick: copy }, 'Copy all email addresses') : null,
         setup.storage ? h('button', { class: 'btn', type: 'button', title: 'Add everyone in a CSV file, such as a Mailchimp export. Nobody is emailed.', onclick: () => pick.click() }, 'Add people from a spreadsheet') : null, pick),
-      members.length ? h('div', { class: 'list' }, members.map(m => h('div', { class: 'item item--member' },
-        h('div', { class: 'item__when' }, h('span', {}, fmt(m.created))),
-        h('div', {},
-          h('div', { class: 'item__title' }, m.name || h('i', {}, 'No name'), ' · ', h('a', { href: `mailto:${m.email}` }, m.email),
-            m.unsubscribed ? [' ', h('span', { class: 'tag tag--draft' }, 'No newsletters')] : null),
-          m.book && h('div', { class: 'item__meta' }, 'A book they loved: ', m.book),
-          m.message && h('div', { class: 'item__meta', style: 'white-space: pre-line; margin-top: 4px' }, m.message)),
-        h('div', { class: 'row__tools' },
-          h('button', { class: 'btn btn--small', type: 'button', title: m.unsubscribed ? 'Send them newsletters again' : 'Stop sending them newsletters', onclick: () => toggle(m) }, m.unsubscribed ? 'Resume emails' : 'Stop emails'),
-          iconBtn('del', `Remove ${m.name || m.email}`, () => remove(m))))))
+      members.length ? h('div', {},
+        h('div', { class: 'member-search' }, search, h('span', { class: 'hint' }, shown)),
+        h('div', { class: 'member-table-wrap' }, h('table', { class: 'member-table' },
+          h('thead', {}, h('tr', {}, h('th', {}, 'Name'), h('th', {}, 'Email'), h('th', {}, 'Joined'), h('th', {}, 'Newsletters'), h('th', {}, h('span', { class: 'sr' }, 'Remove')))),
+          body)))
         : h('div', { class: 'empty' }, 'No sign-ups yet. When someone fills in the Join form on the Contact page, they show up here.'));
   };
   api('/api/members').then(draw).catch(x => { if (x.message !== 'signed out') box.replaceChildren(h('p', { class: 'notice' }, x.message)); });
