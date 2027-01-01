@@ -499,14 +499,33 @@ function newsletterView() {
   drawPic();
   const subject = h('input', { id: 'nl-subject', type: 'text', placeholder: 'December: our book and the next meeting', value: draft.subject, oninput: e => { draft.subject = e.target.value; save(); } });
   const who = h('p', { class: 'hint' }, 'Checking who will get it…');
-  let count = 0;
+  let count = 0, daily = 90, whoText = () => {};
+  // newsletters still going out, and the last few that finished
+  const going = h('div', {});
+  const drawGoing = ({ daily: d, newsletters }) => {
+    daily = d; whoText();
+    const fmt = x => new Date(x).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+    going.replaceChildren(...(newsletters.length ? [h('section', { class: 'card sending' }, h('h3', {}, 'Sent and sending'),
+      h('p', { class: 'hint' }, `Newsletters go out ${d} a day, because of the email service’s daily limit. The rest follow each morning, and nobody gets one twice.`),
+      h('ul', { class: 'sending__list' }, newsletters.map(n => h('li', {},
+        h('b', {}, n.subject), h('span', { class: 'hint' }, ` · ${fmt(n.created)} · `),
+        n.done ? h('span', { class: 'tag' }, `Sent to ${n.sent}`) : h('span', { class: 'tag tag--draft' }, `${n.sent} sent, ${n.left} to go`)))),
+      newsletters.some(n => !n.done) ? h('button', { class: 'btn btn--small', type: 'button', onclick: async e => {
+        e.target.disabled = true;
+        try { const r = await api('/api/newsletter', { method: 'POST', body: { resume: true } }); drawGoing(r); toast(r.error ? r.error : r.sent ? `Sent ${r.sent} more.` : 'Today’s allowance is used up. The rest go out tomorrow.', Boolean(r.error)); }
+        catch (x) { if (x.message !== 'signed out') toast(x.message, true); }
+        e.target.disabled = false;
+      } }, 'Send today’s batch now') : null)] : []));
+  };
+  api('/api/newsletter').then(drawGoing).catch(x => { if (x.message !== 'signed out') going.replaceChildren(h('p', { class: 'notice' }, x.message)); });
   const sendBtn = h('button', { class: 'btn btn--primary', type: 'button', disabled: true, onclick: () => send(false) }, 'Send to members');
   const testBtn = h('button', { class: 'btn', type: 'button', onclick: () => send(true) }, 'Send me a test');
   api('/api/members').then(({ setup, members }) => {
     count = members.filter(m => !m.unsubscribed).length;
     const off = members.length - count;
     if (!setup.email) { who.className = 'notice'; who.textContent = 'Email is not switched on yet, so nothing can be sent. Elisha can set this up (see the README).'; return; }
-    who.textContent = `It goes to ${count} member${count === 1 ? '' : 's'}${off ? ` (${off} asked not to get emails)` : ''}, each as their own email with a link to stop getting them.`;
+    whoText = () => { who.textContent = `It goes to ${count} member${count === 1 ? '' : 's'}${off ? ` (${off} asked not to get emails)` : ''}, each as their own email with a link to stop getting them${count > daily ? `, ${daily} a day` : ''}.`; };
+    whoText();
     sendBtn.textContent = `Send to ${count} member${count === 1 ? '' : 's'}`;
     sendBtn.disabled = !count;
   }).catch(x => { if (x.message !== 'signed out') { who.className = 'notice'; who.textContent = x.message; } });
@@ -514,14 +533,16 @@ function newsletterView() {
     draft.html = cleanBody(draft.html); save();
     if (!draft.subject.trim()) return toast('Write a subject first.', true);
     if (!draft.html) return toast('Write the email first.', true);
-    if (!test && !(await ask(`Send this to ${count} member${count === 1 ? '' : 's'}?`, `“${draft.subject.trim()}” goes out straight away and can’t be taken back. Sending yourself a test first is a good idea.`, 'Send now'))) return;
+    const days = Math.ceil(count / daily);
+    if (!test && !(await ask(`Send this to ${count} member${count === 1 ? '' : 's'}?`, `“${draft.subject.trim()}” can’t be taken back once it starts. ${days > 1 ? `It goes out ${daily} a day (the email service’s daily limit), so everyone has it in about ${days} days. Nobody gets it twice.` : 'It goes out straight away.'} Sending yourself a test first is a good idea.`, 'Send'))) return;
     const btn = test ? testBtn : sendBtn; const label = btn.textContent;
     btn.disabled = true; btn.textContent = 'Sending…';
     try {
       const r = await api('/api/newsletter', { method: 'POST', body: { subject: draft.subject, title: draft.title, photo: draft.photo, html: draft.html, test } });
       if (test) toast(`Test sent to ${r.to}. Check that inbox.`);
       else {
-        toast(`Sent to ${r.sent} member${r.sent === 1 ? '' : 's'}.`);
+        const mine = r.newsletters.find(x => x.id === r.id);
+        toast(r.error ? `Saved, but sending stopped: ${r.error} It tries again tomorrow.` : `Sent to ${r.sent} today.${mine?.left ? ` The other ${mine.left} go out over the next days.` : ''}`, Boolean(r.error));
         localStorage.removeItem(DRAFT_KEY); render(); return;
       }
     } catch (x) { if (x.message !== 'signed out') toast(x.message, true); }
@@ -538,7 +559,7 @@ function newsletterView() {
         richText(null, { get: () => draft.html, set: v => { draft.html = v; save(); } }, 'Email text'),
         h('small', {}, '{firstName} becomes each member’s first name, as in “Hi {firstName},”. Your draft is kept on this computer until you send it.')))),
     who,
-    h('div', { class: 'toolbar-row' }, testBtn, sendBtn)),
+    h('div', { class: 'toolbar-row' }, testBtn, sendBtn), going),
     h('div', { class: 'email-split__preview' }, h('p', { class: 'hint' }, 'Preview, as Chioma would see it.'), pv.frame)),
   ];
 }

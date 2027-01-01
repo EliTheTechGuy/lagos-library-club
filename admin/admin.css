@@ -226,3 +226,6 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, .rte__area:fo
 .member-table th.sortable button { all: unset; cursor: pointer; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; }
 .member-table th.sortable button:hover, .member-table th[aria-sort="ascending"] button, .member-table th[aria-sort="descending"] button { color: var(--burgundy); }
 .member-table th.sortable button:focus-visible { outline: 3px solid var(--pepper); outline-offset: 2px; }
+.sending { margin-top: 20px; }
+.sending h3 { font-size: 20px; color: var(--burgundy); margin: 0 0 6px; }
+.sending__list { list-style: none; padding: 0; margin: 10px 0 14px; display: grid; gap: 8px; }

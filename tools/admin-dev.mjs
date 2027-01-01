@@ -17,7 +17,7 @@ createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   try {
     if (url.pathname.startsWith('/api/')) {
-      const name = url.pathname.slice(5).replace(/[^a-z]/g, '');
+      const name = url.pathname.slice(5).replace(/[^a-z-]/g, '');
       handlers[name] ||= (await import(join(root, 'api', `${name}.js`))).default;
       return await handlers[name](req, res);
     }
